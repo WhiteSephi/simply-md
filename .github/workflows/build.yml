@@ -47,6 +47,9 @@ jobs:
       - name: Typecheck and build frontend
         run: npm run typecheck && npm run build
 
+      - name: Run tests
+        run: npm test && cargo test --manifest-path src-tauri/Cargo.toml
+
       - name: Build Tauri application
         run: npm run tauri build
 

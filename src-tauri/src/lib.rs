@@ -298,3 +298,82 @@ pub fn run() {
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use notify::event::{CreateKind, ModifyKind, RemoveKind};
+
+    #[test]
+    fn resolve_file_from_args_handles_flags_and_relative_paths() {
+        let temp_dir = std::env::temp_dir();
+        let file_name = format!("simply_md_test_{}.md", std::process::id());
+        let file_path = temp_dir.join(&file_name);
+        fs::write(&file_path, "# Test").expect("should create temp markdown file");
+
+        let args = vec![
+            "simply-md.exe".to_string(),
+            "--some-flag".to_string(),
+            file_name.clone(),
+        ];
+        let cwd = temp_dir.to_string_lossy().into_owned();
+        let resolved = resolve_file_from_args(&args, Some(&cwd));
+        assert!(resolved.is_some());
+
+        let missing_args = vec![
+            "simply-md.exe".to_string(),
+            "definitely_missing_file_12345.md".to_string(),
+        ];
+        assert!(resolve_file_from_args(&missing_args, Some(&cwd)).is_none());
+
+        let _ = fs::remove_file(&file_path);
+    }
+
+    #[test]
+    fn is_relevant_event_filters_by_kind_and_filename() {
+        let target = PathBuf::from("notes.md");
+
+        let modify_match = Event {
+            kind: EventKind::Modify(ModifyKind::Any),
+            paths: vec![PathBuf::from("C:/docs/notes.md")],
+            attrs: Default::default(),
+        };
+        assert!(is_relevant_event(&modify_match, &target));
+
+        let create_match = Event {
+            kind: EventKind::Create(CreateKind::File),
+            paths: vec![PathBuf::from("notes.md")],
+            attrs: Default::default(),
+        };
+        assert!(is_relevant_event(&create_match, &target));
+
+        let other_file = Event {
+            kind: EventKind::Modify(ModifyKind::Any),
+            paths: vec![PathBuf::from("other.md")],
+            attrs: Default::default(),
+        };
+        assert!(!is_relevant_event(&other_file, &target));
+
+        let remove_event = Event {
+            kind: EventKind::Remove(RemoveKind::File),
+            paths: vec![PathBuf::from("notes.md")],
+            attrs: Default::default(),
+        };
+        assert!(!is_relevant_event(&remove_event, &target));
+    }
+
+    #[test]
+    fn open_external_url_rejects_non_https_schemes() {
+        assert!(open_external_url("http://example.com".to_string()).is_err());
+        assert!(open_external_url("file:///etc/passwd".to_string()).is_err());
+        assert!(open_external_url("javascript:alert(1)".to_string()).is_err());
+    }
+
+    #[test]
+    fn get_app_info_returns_package_metadata() {
+        let info = get_app_info();
+        assert_eq!(info.version, env!("CARGO_PKG_VERSION"));
+        assert!(!info.os.is_empty());
+        assert!(!info.arch.is_empty());
+    }
+}

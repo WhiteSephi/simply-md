@@ -16,6 +16,9 @@ secrets.*
 .directory
 .Trash-*
 
+# macOS
+.DS_Store
+
 # Windows
 Thumbs.db
 Thumbs.db:encryptable
@@ -56,6 +59,8 @@ build/
 dist/
 out/
 target/
+src-tauri/target/
+src-tauri/gen/
 *.log
 coverage/
 .coverage

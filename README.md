@@ -1,13 +1,27 @@
-# [Projektname]
+# simply-md
 
-> Kurze Beschreibung, was dieses Projekt macht und welchen Zweck es erfüllt.
+> Ein moderner, minimalistischer und extrem schneller Markdown-Viewer mit optionaler Bearbeitung (WYSIWYG & Split-View) für Windows und Linux – als portable Einzeldatei.
+
+---
+
+## ✨ Features
+
+- **Blitzschneller Lese-Modus (Standard):** Zentrierte, augenfreundliche Typografie mit GitHub Flavored Markdown (Tabellen, Aufgabenlisten, Zitate, Code-Highlighting mit Copy-Button).
+- **Nahtloses Bearbeiten:** Umschaltbar zwischen **Lese-Modus**, **WYSIWYG-Editor** und **Quelltext / Split-View**.
+- **Inhaltsverzeichnis (Outline-Sidebar):** Ein-/ausblendbare Gliederung mit direkter Sprungnavigation.
+- **Suche in der Datei (`Strg+F`):** Schnelle Live-Suche mit Treffer-Highlighting und Vor-/Zurück-Navigation.
+- **Auto-Reload:** Erkennt externe Änderungen an der geöffneten `.md`-Datei automatisch, ohne ungespeicherte eigene Änderungen zu überschreiben.
+- **Schnelles Öffnen:** Per Drag & Drop, Datei-Dialog (`Strg+O`) oder direkt über „Öffnen mit“ / CLI-Argument.
+- **Design & Sprache:** Light-, Dark- und System-Theme sowie Deutsch & Englisch (automatisch nach Systemsprache, umschaltbar).
 
 ---
 
 ## 🛠️ Tech-Stack & Voraussetzungen
 
-- **Sprache / Runtime:** [z. B. Python 3.12 / Node.js 22 / Go]
-- **System-Abhängigkeiten:** [z. B. Docker, ffmpeg, etc. – falls vorhanden]
+- **Desktop-Shell & Dateisystem:** Tauri v2 (Rust)
+- **Frontend:** React, TypeScript, Vite
+- **Markdown & Editoren:** `marked`, `highlight.js`, `DOMPurify`, TipTap v2 (`tiptap-markdown`), CodeMirror 6
+- **System-Abhängigkeiten zum Entwickeln:** Node.js (20+), Rust (`cargo`/`rustc`) sowie plattformspezifische Build-Tools (Windows: Visual Studio C++ Build Tools; Linux: WebKitGTK-Entwicklungspakete)
 
 ---
 
@@ -15,27 +29,27 @@
 
 1. **Repository klonen:**
    ```bash
-   git clone https://github.com/WhiteSephi/PROJEKTNAME.git
-   cd PROJEKTNAME
+   git clone https://github.com/WhiteSephi/simply-md.git
+   cd simply-md
    ```
 
-2. **Umgebung & Abhängigkeiten einrichten:**
+2. **Abhängigkeiten installieren:**
    ```bash
-   # Platzhalter für Installationsbefehl (wird vom Agenten ausgefüllt)
-   ```
-
-3. **Konfiguration (optional):**
-   ```bash
-   cp .env.example .env
+   npm install
    ```
 
 ---
 
 ## 💻 Verwendung / Starten
 
-```bash
-# Platzhalter für den Startbefehl (wird vom Agenten ausgefüllt)
-```
+- **Entwicklungsmodus (Desktop-App):**
+  ```bash
+  npm run tauri dev
+  ```
+- **Produktiven Build (portable Binary) erstellen:**
+  ```bash
+  npm run tauri build
+  ```
 
 ---
 
@@ -43,9 +57,11 @@
 
 ```text
 .
-├── src/             # Quellcode
-├── .env.example     # Vorlage für Umgebungsvariablen
-└── CHANGELOG.md     # Chronologische Änderungshistorie
+├── .github/workflows/   # CI-Workflows für Windows & Linux Builds
+├── src/                 # React/TypeScript-Frontend
+├── src-tauri/           # Rust-Backend & Tauri-Konfiguration
+├── LICENSE              # MIT-Lizenz
+└── CHANGELOG.md         # Chronologische Änderungshistorie
 ```
 
 ---
@@ -54,4 +70,3 @@
 
 > Dieses Projekt wurde mit KI-Unterstützung (Google Antigravity) entwickelt. Feedback und Verbesserungsvorschläge sind willkommen!  
 > *Developed with AI assistance. Feedback and contributions are welcome.*
-

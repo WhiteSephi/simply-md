@@ -14,6 +14,13 @@ export async function getInitialFile(): Promise<string | null> {
   return invoke<string | null>('get_initial_file');
 }
 
+export async function showMainWindow(): Promise<void> {
+  if (!isTauriRuntime()) {
+    return;
+  }
+  return invoke<void>('show_main_window');
+}
+
 export async function readMarkdownFile(path: string): Promise<string> {
   if (!isTauriRuntime()) {
     throw new Error('File system access requires the desktop runtime.');

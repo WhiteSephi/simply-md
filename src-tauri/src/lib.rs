@@ -162,6 +162,12 @@ fn unwatch_file(state: State<AppState>) {
     }
 }
 
+#[tauri::command]
+fn show_main_window(window: tauri::WebviewWindow) {
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let initial_file = resolve_initial_file_from_args();
@@ -174,7 +180,8 @@ pub fn run() {
             read_markdown_file,
             write_markdown_file,
             watch_file,
-            unwatch_file
+            unwatch_file,
+            show_main_window
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

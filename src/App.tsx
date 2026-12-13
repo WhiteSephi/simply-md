@@ -17,6 +17,7 @@ import {
   openMarkdownDialog,
   readMarkdownFile,
   saveMarkdownDialog,
+  showMainWindow,
   subscribeFileDrop,
   writeMarkdownFile,
 } from './lib/tauriApi';
@@ -113,6 +114,7 @@ export function App() {
   const [hasExternalChange, setHasExternalChange] = useState(false);
   const [autoReloadNotice, setAutoReloadNotice] = useState(false);
   const [isDragHovering, setIsDragHovering] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(true);
 
   const isDirty = hasDocument && content !== savedContent;
   const fileName = filePath ? getBaseName(filePath) : hasDocument ? t.untitled : null;
@@ -139,18 +141,55 @@ export function App() {
     [isDirty, t.confirmDiscard, t.errorPrefix]
   );
 
-  // Load CLI-passed initial file on startup.
+  // Load CLI-passed initial file once on startup before revealing the window.
   useEffect(() => {
     let active = true;
-    void getInitialFile().then((initialPath) => {
-      if (active && initialPath) {
-        void loadFileFromPath(initialPath, true);
+    const fallbackTimer = window.setTimeout(() => {
+      if (active) {
+        setIsInitializing(false);
+        void showMainWindow();
       }
-    });
+    }, 800);
+
+    const init = async () => {
+      try {
+        const initialPath = await getInitialFile();
+        if (active && initialPath) {
+          const text = await readMarkdownFile(initialPath);
+          if (!active) return;
+          setFilePath(initialPath);
+          setContent(text);
+          setSavedContent(text);
+          setHasDocument(true);
+          setHasExternalChange(false);
+          setViewMode('read');
+        }
+      } catch (err) {
+        if (active) {
+          window.alert(`${t.errorPrefix} ${String(err)}`);
+        }
+      } finally {
+        window.clearTimeout(fallbackTimer);
+        if (active) {
+          setIsInitializing(false);
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              void showMainWindow();
+            });
+          });
+        }
+      }
+    };
+
+    void init();
+
     return () => {
       active = false;
+      window.clearTimeout(fallbackTimer);
     };
-  }, [loadFileFromPath]);
+    // Run strictly once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Subscribe to native drag & drop events.
   useEffect(() => {
@@ -326,7 +365,7 @@ export function App() {
         />
       )}
 
-      {!hasDocument ? (
+      {isInitializing ? null : !hasDocument ? (
         <WelcomeScreen
           t={t}
           onOpen={() => void handleOpen()}

@@ -1,6 +1,8 @@
 use notify::{Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
+use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, State};
@@ -168,8 +170,91 @@ fn show_main_window(window: tauri::WebviewWindow) {
     let _ = window.set_focus();
 }
 
+#[derive(Serialize)]
+struct AppInfo {
+    version: String,
+    os: String,
+    arch: String,
+    install_dir: String,
+}
+
+#[tauri::command]
+fn get_app_info() -> AppInfo {
+    let install_dir = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.to_string_lossy().into_owned()))
+        .unwrap_or_default();
+
+    AppInfo {
+        version: env!("CARGO_PKG_VERSION").to_string(),
+        os: std::env::consts::OS.to_string(),
+        arch: std::env::consts::ARCH.to_string(),
+        install_dir,
+    }
+}
+
+#[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    if !url.starts_with("https://") {
+        return Err("Only https:// URLs are allowed".to_string());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        Command::new("cmd")
+            .args(["/C", "start", "", &url])
+            .spawn()
+            .map_err(|err| format!("Failed to open URL: {}", err))?;
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        Command::new("xdg-open")
+            .arg(&url)
+            .spawn()
+            .map_err(|err| format!("Failed to open URL: {}", err))?;
+    }
+
+    Ok(())
+}
+
+#[tauri::command]
+fn open_install_dir() -> Result<(), String> {
+    let exe = std::env::current_exe()
+        .map_err(|err| format!("Cannot locate executable: {}", err))?;
+    let dir = exe
+        .parent()
+        .ok_or_else(|| "Cannot determine installation directory".to_string())?;
+
+    #[cfg(target_os = "windows")]
+    {
+        Command::new("explorer")
+            .arg(dir)
+            .spawn()
+            .map_err(|err| format!("Failed to open directory: {}", err))?;
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        Command::new("xdg-open")
+            .arg(dir)
+            .spawn()
+            .map_err(|err| format!("Failed to open directory: {}", err))?;
+    }
+
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os = "windows")]
+    if std::env::var_os("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_none() {
+        std::env::set_var(
+            "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+            "--force-color-profile=srgb --disable-features=CalculateNativeWinOcclusion",
+        );
+    }
+
     let initial_file = resolve_initial_file_from_args();
 
     tauri::Builder::default()
@@ -181,7 +266,10 @@ pub fn run() {
             write_markdown_file,
             watch_file,
             unwatch_file,
-            show_main_window
+            show_main_window,
+            get_app_info,
+            open_external_url,
+            open_install_dir
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

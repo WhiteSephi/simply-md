@@ -3,6 +3,7 @@ import {
   Columns2,
   FilePlus2,
   FolderOpen,
+  Info,
   ListTree,
   Monitor,
   Moon,
@@ -31,6 +32,7 @@ interface TopBarProps {
   onToggleOutline: () => void;
   onToggleSearch: () => void;
   onCycleTheme: () => void;
+  onOpenAbout: () => void;
 }
 
 export function TopBar({
@@ -50,6 +52,7 @@ export function TopBar({
   onToggleOutline,
   onToggleSearch,
   onCycleTheme,
+  onOpenAbout,
 }: TopBarProps) {
   const ThemeIcon = themeMode === 'light' ? Sun : themeMode === 'dark' ? Moon : Monitor;
 
@@ -145,6 +148,14 @@ export function TopBar({
           title={`${t.tooltips.theme}: ${t.themeLabels[themeMode]}`}
         >
           <ThemeIcon size={15} />
+        </button>
+
+        <button
+          className="icon-btn"
+          onClick={onOpenAbout}
+          title={t.tooltips.about}
+        >
+          <Info size={15} />
         </button>
       </div>
     </header>

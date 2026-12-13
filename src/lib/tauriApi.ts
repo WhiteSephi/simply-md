@@ -14,6 +14,40 @@ export async function getInitialFile(): Promise<string | null> {
   return invoke<string | null>('get_initial_file');
 }
 
+export interface AppInfo {
+  version: string;
+  os: string;
+  arch: string;
+  install_dir: string;
+}
+
+export async function getAppInfo(): Promise<AppInfo> {
+  if (!isTauriRuntime()) {
+    return {
+      version: '0.3.0',
+      os: 'web',
+      arch: 'x86_64',
+      install_dir: '',
+    };
+  }
+  return invoke<AppInfo>('get_app_info');
+}
+
+export async function openExternalUrl(url: string): Promise<void> {
+  if (!isTauriRuntime()) {
+    window.open(url, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  return invoke<void>('open_external_url', { url });
+}
+
+export async function openInstallDir(): Promise<void> {
+  if (!isTauriRuntime()) {
+    return;
+  }
+  return invoke<void>('open_install_dir');
+}
+
 export async function showMainWindow(): Promise<void> {
   if (!isTauriRuntime()) {
     return;

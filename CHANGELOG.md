@@ -4,6 +4,17 @@ Alle relevanten Änderungen an diesem Projekt werden in dieser Datei dokumentier
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.3.0] - 2026-12-13
+### Added
+- Neuer **„Über simply-md“**-Dialog (über das Info-Symbol in der TopBar) mit App-Details, Links zu GitHub / Releases / Fehler melden, direktem Öffnen des App-Ordners sowie System-Diagnose & Lizenzhinweis.
+
+### Changed
+- Das Inhaltsverzeichnis (Outline-Sidebar) ist beim Start nun standardmäßig geöffnet und merkt sich den Ein-/Aus-Zustand.
+
+### Fixed
+- Zuverlässiges, sanftes Scrollen beim Klick auf Überschriften im Inhaltsverzeichnis für alle drei Modi (Lesen, Edit, Split).
+- Schwarzes Fenster beim Verschieben auf Windows-HDR-Monitore durch WebView2-Farbprofil- & Occlusion-Flags behoben.
+
 ## [0.2.4] - 2026-12-13
 ### Fixed
 - Start-Flackern beim direkten Öffnen von Markdown-Dateien und weißen WebView-Blitz im Dark Mode behoben, indem das Fenster erst nach geladener Datei und gesetztem Theme eingeblendet wird.

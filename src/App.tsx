@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AboutModal } from './components/AboutModal';
 import { ExternalChangeBanner } from './components/ExternalChangeBanner';
 import { OutlineSidebar } from './components/OutlineSidebar';
 import { ReaderView } from './components/ReaderView';
@@ -89,6 +90,18 @@ function greet(name: string): string {
 | Split | \`Ctrl+3\` | Source & live preview |
 `;
 
+const OUTLINE_STORAGE_KEY = 'simply-md-outline';
+
+function loadInitialOutline(): boolean {
+  try {
+    const saved = localStorage.getItem(OUTLINE_STORAGE_KEY);
+    if (saved === 'false') return false;
+  } catch {
+    // Ignore storage errors.
+  }
+  return true;
+}
+
 function getBaseName(path: string): string {
   const parts = path.split(/[\\/]/);
   return parts[parts.length - 1] || path;
@@ -105,8 +118,9 @@ export function App() {
   const [savedContent, setSavedContent] = useState('');
   const [viewMode, setViewMode] = useState<ViewMode>('read');
 
-  const [showOutline, setShowOutline] = useState(false);
+  const [showOutline, setShowOutline] = useState<boolean>(loadInitialOutline);
   const [showSearch, setShowSearch] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [totalMatches, setTotalMatches] = useState(0);
   const [activeMatchIndex, setActiveMatchIndex] = useState(0);
@@ -284,12 +298,58 @@ export function App() {
     }
   }, [content, filePath, hasDocument, t.errorPrefix, t.untitled]);
 
-  const handleSelectHeading = useCallback((id: string) => {
-    const target = document.getElementById(id);
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+  const handleToggleOutline = useCallback(() => {
+    setShowOutline((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(OUTLINE_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage errors.
+      }
+      return next;
+    });
   }, []);
+
+  const handleSelectHeading = useCallback(
+    (id: string, index: number) => {
+      let target: HTMLElement | null = null;
+
+      if (viewMode === 'wysiwyg') {
+        const list = document.querySelectorAll<HTMLElement>(
+          '.ProseMirror h1, .ProseMirror h2, .ProseMirror h3, .ProseMirror h4'
+        );
+        target = list[index] ?? null;
+      } else {
+        target = document.getElementById(id);
+        if (!target) {
+          const list = document.querySelectorAll<HTMLElement>(
+            '.markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4'
+          );
+          target = list[index] ?? null;
+        }
+      }
+
+      if (!target) return;
+
+      const scrollContainer = target.closest<HTMLElement>(
+        '.reader-scroll, .split-pane-preview, .wysiwyg-scroll'
+      );
+
+      if (scrollContainer) {
+        const containerRect = scrollContainer.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const nextTop =
+          scrollContainer.scrollTop + (targetRect.top - containerRect.top) - 20;
+        scrollContainer.scrollTo({
+          top: Math.max(0, nextTop),
+          behavior: 'smooth',
+        });
+      } else {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+    [viewMode]
+  );
 
   const handleNextMatch = useCallback(() => {
     if (totalMatches === 0) return;
@@ -314,7 +374,7 @@ export function App() {
       if (hasDocument) setShowSearch(true);
     },
     onToggleOutline: () => {
-      if (hasDocument) setShowOutline((prev) => !prev);
+      if (hasDocument) handleToggleOutline();
     },
     onChangeMode: (mode) => {
       if (hasDocument) setViewMode(mode);
@@ -352,9 +412,10 @@ export function App() {
         onNew={handleNew}
         onSave={() => void handleSave()}
         onChangeMode={setViewMode}
-        onToggleOutline={() => setShowOutline((prev) => !prev)}
+        onToggleOutline={handleToggleOutline}
         onToggleSearch={() => setShowSearch((prev) => !prev)}
         onCycleTheme={cycleTheme}
+        onOpenAbout={() => setShowAbout(true)}
       />
 
       {hasExternalChange && filePath && (
@@ -431,6 +492,8 @@ export function App() {
       {isDragHovering && (
         <div className="drag-overlay">{t.welcome.dropHint}</div>
       )}
+
+      {showAbout && <AboutModal t={t} onClose={() => setShowAbout(false)} />}
     </div>
   );
 }

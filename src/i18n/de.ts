@@ -87,6 +87,10 @@ export const de = {
   },
   confirmDiscard: 'Es gibt ungespeicherte Änderungen. Trotzdem fortfahren?',
   errorPrefix: 'Fehler:',
+  tabs: {
+    close: 'Tab schließen (Strg+W)',
+    newTab: 'Neuer Tab (Strg+N)',
+  },
   about: {
     title: 'Über simply-md',
     sectionAbout: 'Über simply-md',

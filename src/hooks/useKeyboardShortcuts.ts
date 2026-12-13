@@ -5,6 +5,9 @@ interface ShortcutHandlers {
   onOpen: () => void;
   onNew: () => void;
   onSave: () => void;
+  onCloseTab: () => void;
+  onNextTab: () => void;
+  onPrevTab: () => void;
   onSearch: () => void;
   onToggleOutline: () => void;
   onChangeMode: (mode: ViewMode) => void;
@@ -25,6 +28,16 @@ export function useKeyboardShortcuts(handlers: ShortcutHandlers) {
         return;
       }
 
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        if (event.shiftKey) {
+          handlers.onPrevTab();
+        } else {
+          handlers.onNextTab();
+        }
+        return;
+      }
+
       switch (event.key.toLowerCase()) {
         case 'o':
           event.preventDefault();
@@ -37,6 +50,10 @@ export function useKeyboardShortcuts(handlers: ShortcutHandlers) {
         case 's':
           event.preventDefault();
           handlers.onSave();
+          break;
+        case 'w':
+          event.preventDefault();
+          handlers.onCloseTab();
           break;
         case 'f':
           event.preventDefault();

@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AboutModal } from './components/AboutModal';
 import { ExternalChangeBanner } from './components/ExternalChangeBanner';
 import { OutlineSidebar } from './components/OutlineSidebar';
 import { ReaderView } from './components/ReaderView';
 import { SearchBar } from './components/SearchBar';
 import { SplitEditor } from './components/SplitEditor';
+import { TabBar } from './components/TabBar';
 import { TopBar } from './components/TopBar';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { WysiwygEditor } from './components/WysiwygEditor';
@@ -20,9 +21,10 @@ import {
   saveMarkdownDialog,
   showMainWindow,
   subscribeFileDrop,
+  subscribeOpenFile,
   writeMarkdownFile,
 } from './lib/tauriApi';
-import { ViewMode } from './types';
+import { DocumentTab, ViewMode } from './types';
 
 const DEMO_MARKDOWN_DE = `# Willkommen bei simply-md
 
@@ -107,16 +109,26 @@ function getBaseName(path: string): string {
   return parts[parts.length - 1] || path;
 }
 
+function normalizePathKey(path: string): string {
+  return path.trim().replace(/\\/g, '/').toLowerCase();
+}
+
+function createTabId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `tab-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
 export function App() {
   const { themeMode, resolvedTheme, cycleTheme } = useTheme();
   const locale = useMemo(() => detectInitialLocale(), []);
   const t = useMemo(() => getTranslations(locale), [locale]);
 
-  const [filePath, setFilePath] = useState<string | null>(null);
-  const [hasDocument, setHasDocument] = useState(false);
-  const [content, setContent] = useState('');
-  const [savedContent, setSavedContent] = useState('');
-  const [viewMode, setViewMode] = useState<ViewMode>('read');
+  const [tabs, setTabs] = useState<DocumentTab[]>([]);
+  const [activeTabId, setActiveTabId] = useState<string | null>(null);
+  const tabsRef = useRef<DocumentTab[]>(tabs);
+  tabsRef.current = tabs;
 
   const [showOutline, setShowOutline] = useState<boolean>(loadInitialOutline);
   const [showSearch, setShowSearch] = useState(false);
@@ -125,34 +137,65 @@ export function App() {
   const [totalMatches, setTotalMatches] = useState(0);
   const [activeMatchIndex, setActiveMatchIndex] = useState(0);
 
-  const [hasExternalChange, setHasExternalChange] = useState(false);
   const [autoReloadNotice, setAutoReloadNotice] = useState(false);
   const [isDragHovering, setIsDragHovering] = useState(false);
   const [isInitializing, setIsInitializing] = useState(true);
 
-  const isDirty = hasDocument && content !== savedContent;
-  const fileName = filePath ? getBaseName(filePath) : hasDocument ? t.untitled : null;
+  const activeTab = useMemo(
+    () => tabs.find((tab) => tab.id === activeTabId) ?? null,
+    [tabs, activeTabId]
+  );
+
+  const hasDocument = activeTab !== null;
+  const content = activeTab?.content ?? '';
+  const isDirty = activeTab ? activeTab.content !== activeTab.savedContent : false;
+  const filePath = activeTab?.filePath ?? null;
+  const fileName = activeTab
+    ? activeTab.filePath
+      ? getBaseName(activeTab.filePath)
+      : t.untitled
+    : null;
+  const viewMode = activeTab?.viewMode ?? 'read';
 
   const headings = useMemo(() => extractHeadings(content), [content]);
 
-  const loadFileFromPath = useCallback(
-    async (path: string, skipDirtyCheck = false) => {
-      if (!skipDirtyCheck && isDirty && !window.confirm(t.confirmDiscard)) {
+  const openFileInTab = useCallback(
+    async (path: string) => {
+      const targetKey = normalizePathKey(path);
+      const existing = tabsRef.current.find(
+        (tab) => tab.filePath && normalizePathKey(tab.filePath) === targetKey
+      );
+      if (existing) {
+        setActiveTabId(existing.id);
         return;
       }
+
       try {
         const text = await readMarkdownFile(path);
-        setFilePath(path);
-        setContent(text);
-        setSavedContent(text);
-        setHasDocument(true);
-        setHasExternalChange(false);
-        setViewMode('read');
+        const newTab: DocumentTab = {
+          id: createTabId(),
+          filePath: path,
+          content: text,
+          savedContent: text,
+          viewMode: 'read',
+          hasExternalChange: false,
+        };
+        setTabs((prev) => {
+          const again = prev.find(
+            (tab) => tab.filePath && normalizePathKey(tab.filePath) === targetKey
+          );
+          if (again) {
+            setActiveTabId(again.id);
+            return prev;
+          }
+          setActiveTabId(newTab.id);
+          return [...prev, newTab];
+        });
       } catch (err) {
         window.alert(`${t.errorPrefix} ${String(err)}`);
       }
     },
-    [isDirty, t.confirmDiscard, t.errorPrefix]
+    [t.errorPrefix]
   );
 
   // Load CLI-passed initial file once on startup before revealing the window.
@@ -169,18 +212,7 @@ export function App() {
       try {
         const initialPath = await getInitialFile();
         if (active && initialPath) {
-          const text = await readMarkdownFile(initialPath);
-          if (!active) return;
-          setFilePath(initialPath);
-          setContent(text);
-          setSavedContent(text);
-          setHasDocument(true);
-          setHasExternalChange(false);
-          setViewMode('read');
-        }
-      } catch (err) {
-        if (active) {
-          window.alert(`${t.errorPrefix} ${String(err)}`);
+          await openFileInTab(initialPath);
         }
       } finally {
         window.clearTimeout(fallbackTimer);
@@ -205,17 +237,31 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Subscribe to native drag & drop events.
+  // Listen for files opened from secondary instances (single-instance mode).
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    void subscribeOpenFile((path) => {
+      void openFileInTab(path);
+    }).then((fn) => {
+      unlisten = fn;
+    });
+
+    return () => {
+      if (unlisten) unlisten();
+    };
+  }, [openFileInTab]);
+
+  // Subscribe to native drag & drop events (supports multiple files as tabs).
   useEffect(() => {
     let unlisten: (() => void) | undefined;
     void subscribeFileDrop(
       (hovering) => setIsDragHovering(hovering),
       (paths) => {
-        const firstMd =
-          paths.find((p) => /\.(md|markdown|mdx|txt)$/i.test(p)) ?? paths[0];
-        if (firstMd) {
-          void loadFileFromPath(firstMd);
-        }
+        const mdPaths = paths.filter((p) => /\.(md|markdown|mdx|txt)$/i.test(p));
+        const toOpen = mdPaths.length > 0 ? mdPaths : paths;
+        toOpen.forEach((p) => {
+          void openFileInTab(p);
+        });
       }
     ).then((fn) => {
       unlisten = fn;
@@ -224,79 +270,204 @@ export function App() {
     return () => {
       if (unlisten) unlisten();
     };
-  }, [loadFileFromPath]);
+  }, [openFileInTab]);
 
-  const handleAutoReload = useCallback(
-    async (changedPath: string) => {
-      try {
-        const updated = await readMarkdownFile(changedPath);
-        setContent(updated);
-        setSavedContent(updated);
-        setHasExternalChange(false);
-        setAutoReloadNotice(true);
-        setTimeout(() => setAutoReloadNotice(false), 2200);
-      } catch (err) {
-        console.error('Auto-reload failed:', err);
-      }
-    },
-    []
-  );
+  const handleAutoReload = useCallback(async (changedPath: string) => {
+    try {
+      const updated = await readMarkdownFile(changedPath);
+      const changedKey = normalizePathKey(changedPath);
+      setTabs((prev) =>
+        prev.map((tab) =>
+          tab.filePath && normalizePathKey(tab.filePath) === changedKey
+            ? {
+                ...tab,
+                content: updated,
+                savedContent: updated,
+                hasExternalChange: false,
+              }
+            : tab
+        )
+      );
+      setAutoReloadNotice(true);
+      setTimeout(() => setAutoReloadNotice(false), 2200);
+    } catch (err) {
+      console.error('Auto-reload failed:', err);
+    }
+  }, []);
+
+  const handleExternalConflict = useCallback(() => {
+    if (!activeTabId) return;
+    setTabs((prev) =>
+      prev.map((tab) =>
+        tab.id === activeTabId ? { ...tab, hasExternalChange: true } : tab
+      )
+    );
+  }, [activeTabId]);
 
   useFileWatcher({
     filePath,
     isDirty,
     onAutoReload: handleAutoReload,
-    onExternalConflict: () => setHasExternalChange(true),
+    onExternalConflict: handleExternalConflict,
   });
 
   const handleOpen = useCallback(async () => {
-    if (isDirty && !window.confirm(t.confirmDiscard)) {
-      return;
-    }
     const selected = await openMarkdownDialog();
     if (selected) {
-      await loadFileFromPath(selected, true);
+      await openFileInTab(selected);
     }
-  }, [isDirty, loadFileFromPath, t.confirmDiscard]);
+  }, [openFileInTab]);
 
   const handleNew = useCallback(() => {
-    if (isDirty && !window.confirm(t.confirmDiscard)) {
-      return;
-    }
-    setFilePath(null);
-    setContent('# \n');
-    setSavedContent('');
-    setHasDocument(true);
-    setHasExternalChange(false);
-    setViewMode('wysiwyg');
-  }, [isDirty, t.confirmDiscard]);
+    const newTab: DocumentTab = {
+      id: createTabId(),
+      filePath: null,
+      content: '# \n',
+      savedContent: '',
+      viewMode: 'wysiwyg',
+      hasExternalChange: false,
+    };
+    setTabs((prev) => [...prev, newTab]);
+    setActiveTabId(newTab.id);
+  }, []);
 
   const handleOpenDemo = useCallback(() => {
     const demoText = locale === 'de' ? DEMO_MARKDOWN_DE : DEMO_MARKDOWN_EN;
-    setFilePath(null);
-    setContent(demoText);
-    setSavedContent(demoText);
-    setHasDocument(true);
-    setHasExternalChange(false);
-    setViewMode('read');
+    const demoTab: DocumentTab = {
+      id: createTabId(),
+      filePath: null,
+      content: demoText,
+      savedContent: demoText,
+      viewMode: 'read',
+      hasExternalChange: false,
+    };
+    setTabs((prev) => [...prev, demoTab]);
+    setActiveTabId(demoTab.id);
   }, [locale]);
 
   const handleSave = useCallback(async () => {
-    if (!hasDocument) return;
+    if (!activeTab) return;
     try {
-      let targetPath = filePath;
+      let targetPath = activeTab.filePath;
       if (!targetPath) {
         targetPath = await saveMarkdownDialog(t.untitled);
         if (!targetPath) return;
-        setFilePath(targetPath);
       }
-      await writeMarkdownFile(targetPath, content);
-      setSavedContent(content);
-      setHasExternalChange(false);
+      await writeMarkdownFile(targetPath, activeTab.content);
+      const savedTabId = activeTab.id;
+      const savedText = activeTab.content;
+      setTabs((prev) =>
+        prev.map((tab) =>
+          tab.id === savedTabId
+            ? {
+                ...tab,
+                filePath: targetPath,
+                savedContent: savedText,
+                hasExternalChange: false,
+              }
+            : tab
+        )
+      );
     } catch (err) {
       window.alert(`${t.errorPrefix} ${String(err)}`);
     }
-  }, [content, filePath, hasDocument, t.errorPrefix, t.untitled]);
+  }, [activeTab, t.errorPrefix, t.untitled]);
+
+  const handleCloseTab = useCallback(
+    (tabId: string) => {
+      const target = tabsRef.current.find((tab) => tab.id === tabId);
+      if (!target) return;
+
+      const targetDirty = target.content !== target.savedContent;
+      if (targetDirty && !window.confirm(t.confirmDiscard)) {
+        return;
+      }
+
+      setTabs((prev) => {
+        const idx = prev.findIndex((tab) => tab.id === tabId);
+        if (idx === -1) return prev;
+        const nextTabs = prev.filter((tab) => tab.id !== tabId);
+
+        if (activeTabId === tabId) {
+          if (nextTabs.length === 0) {
+            setActiveTabId(null);
+          } else {
+            const fallbackIdx = Math.min(idx, nextTabs.length - 1);
+            setActiveTabId(nextTabs[fallbackIdx].id);
+          }
+        }
+        return nextTabs;
+      });
+    },
+    [activeTabId, t.confirmDiscard]
+  );
+
+  const handleCycleTab = useCallback(
+    (direction: 1 | -1) => {
+      if (tabsRef.current.length <= 1 || !activeTabId) return;
+      const currentIdx = tabsRef.current.findIndex((tab) => tab.id === activeTabId);
+      if (currentIdx === -1) return;
+      const nextIdx =
+        (currentIdx + direction + tabsRef.current.length) % tabsRef.current.length;
+      setActiveTabId(tabsRef.current[nextIdx].id);
+    },
+    [activeTabId]
+  );
+
+  const handleContentChange = useCallback(
+    (nextMarkdown: string) => {
+      if (!activeTabId) return;
+      setTabs((prev) =>
+        prev.map((tab) =>
+          tab.id === activeTabId ? { ...tab, content: nextMarkdown } : tab
+        )
+      );
+    },
+    [activeTabId]
+  );
+
+  const handleViewModeChange = useCallback(
+    (mode: ViewMode) => {
+      if (!activeTabId) return;
+      setTabs((prev) =>
+        prev.map((tab) =>
+          tab.id === activeTabId ? { ...tab, viewMode: mode } : tab
+        )
+      );
+    },
+    [activeTabId]
+  );
+
+  const handleReloadActiveTab = useCallback(async () => {
+    if (!activeTab || !activeTab.filePath) return;
+    try {
+      const text = await readMarkdownFile(activeTab.filePath);
+      const targetId = activeTab.id;
+      setTabs((prev) =>
+        prev.map((tab) =>
+          tab.id === targetId
+            ? {
+                ...tab,
+                content: text,
+                savedContent: text,
+                hasExternalChange: false,
+              }
+            : tab
+        )
+      );
+    } catch (err) {
+      window.alert(`${t.errorPrefix} ${String(err)}`);
+    }
+  }, [activeTab, t.errorPrefix]);
+
+  const handleDismissExternalChange = useCallback(() => {
+    if (!activeTabId) return;
+    setTabs((prev) =>
+      prev.map((tab) =>
+        tab.id === activeTabId ? { ...tab, hasExternalChange: false } : tab
+      )
+    );
+  }, [activeTabId]);
 
   const handleToggleOutline = useCallback(() => {
     setShowOutline((prev) => {
@@ -370,6 +541,11 @@ export function App() {
     onOpen: () => void handleOpen(),
     onNew: handleNew,
     onSave: () => void handleSave(),
+    onCloseTab: () => {
+      if (activeTabId) handleCloseTab(activeTabId);
+    },
+    onNextTab: () => handleCycleTab(1),
+    onPrevTab: () => handleCycleTab(-1),
     onSearch: () => {
       if (hasDocument) setShowSearch(true);
     },
@@ -377,7 +553,7 @@ export function App() {
       if (hasDocument) handleToggleOutline();
     },
     onChangeMode: (mode) => {
-      if (hasDocument) setViewMode(mode);
+      if (hasDocument) handleViewModeChange(mode);
     },
     onEscape: () => {
       if (showSearch) {
@@ -411,22 +587,31 @@ export function App() {
         onOpen={() => void handleOpen()}
         onNew={handleNew}
         onSave={() => void handleSave()}
-        onChangeMode={setViewMode}
+        onChangeMode={handleViewModeChange}
         onToggleOutline={handleToggleOutline}
         onToggleSearch={() => setShowSearch((prev) => !prev)}
         onCycleTheme={cycleTheme}
         onOpenAbout={() => setShowAbout(true)}
       />
 
-      {hasExternalChange && filePath && (
+      <TabBar
+        t={t}
+        tabs={tabs}
+        activeTabId={activeTabId}
+        onSelectTab={setActiveTabId}
+        onCloseTab={handleCloseTab}
+        onNewTab={handleNew}
+      />
+
+      {activeTab?.hasExternalChange && activeTab.filePath && (
         <ExternalChangeBanner
           t={t}
-          onReload={() => void loadFileFromPath(filePath, true)}
-          onDismiss={() => setHasExternalChange(false)}
+          onReload={() => void handleReloadActiveTab()}
+          onDismiss={handleDismissExternalChange}
         />
       )}
 
-      {isInitializing ? null : !hasDocument ? (
+      {isInitializing ? null : !activeTab ? (
         <WelcomeScreen
           t={t}
           onOpen={() => void handleOpen()}
@@ -471,18 +656,24 @@ export function App() {
             )}
 
             {viewMode === 'wysiwyg' && (
-              <WysiwygEditor t={t} markdown={content} onChange={setContent} />
+              <WysiwygEditor
+                key={activeTab.id}
+                t={t}
+                markdown={content}
+                onChange={handleContentChange}
+              />
             )}
 
             {viewMode === 'split' && (
               <SplitEditor
+                key={activeTab.id}
                 t={t}
                 markdown={content}
                 resolvedTheme={resolvedTheme}
                 searchQuery={searchQuery}
                 activeMatchIndex={activeMatchIndex}
                 onMatchCountChange={setTotalMatches}
-                onChange={setContent}
+                onChange={handleContentChange}
               />
             )}
           </div>

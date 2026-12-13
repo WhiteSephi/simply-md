@@ -4,6 +4,11 @@ Alle relevanten Änderungen an diesem Projekt werden in dieser Datei dokumentier
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.4.0] - 2026-12-13
+### Added
+- **Single-Instance-Modus mit Tabs:** Weitere per Doppelklick, „Öffnen mit“ oder Drag & Drop geöffnete Markdown-Dateien öffnen sich direkt als neuer Tab in derselben laufenden Instanz.
+- Neue Tab-Leiste unterhalb der TopBar mit `+`-Button, Schließen per `×` / Mittelklick / `Strg+W` sowie Tab-Wechsel per `Strg+Tab` / `Strg+Shift+Tab`.
+
 ## [0.3.0] - 2026-12-13
 ### Added
 - Neuer **„Über simply-md“**-Dialog (über das Info-Symbol in der TopBar) mit App-Details, Links zu GitHub / Releases / Fehler melden, direktem Öffnen des App-Ordners sowie System-Diagnose & Lizenzhinweis.

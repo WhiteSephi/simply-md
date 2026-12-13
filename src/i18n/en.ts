@@ -87,6 +87,10 @@ export const en = {
   },
   confirmDiscard: 'You have unsaved changes. Continue anyway?',
   errorPrefix: 'Error:',
+  tabs: {
+    close: 'Close tab (Ctrl+W)',
+    newTab: 'New tab (Ctrl+N)',
+  },
   about: {
     title: 'About simply-md',
     sectionAbout: 'About simply-md',

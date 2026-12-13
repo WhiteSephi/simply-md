@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 const SELF_WRITE_COOLDOWN: Duration = Duration::from_millis(600);
 const WATCH_DEBOUNCE: Duration = Duration::from_millis(150);
@@ -28,14 +28,28 @@ impl AppState {
     }
 }
 
-fn resolve_initial_file_from_args() -> Option<String> {
-    let arg = std::env::args().nth(1)?;
-    let path = PathBuf::from(&arg);
-    if path.is_file() {
-        let canonical = fs::canonicalize(&path).unwrap_or(path);
-        return Some(canonical.to_string_lossy().into_owned());
+fn resolve_file_from_args(args: &[String], cwd: Option<&str>) -> Option<String> {
+    for arg in args.iter().skip(1) {
+        if arg.starts_with('-') {
+            continue;
+        }
+        let mut candidate = PathBuf::from(arg);
+        if !candidate.is_absolute() {
+            if let Some(base) = cwd {
+                candidate = PathBuf::from(base).join(candidate);
+            }
+        }
+        if candidate.is_file() {
+            let canonical = fs::canonicalize(&candidate).unwrap_or(candidate);
+            return Some(canonical.to_string_lossy().into_owned());
+        }
     }
     None
+}
+
+fn resolve_initial_file_from_args() -> Option<String> {
+    let args: Vec<String> = std::env::args().collect();
+    resolve_file_from_args(&args, None)
 }
 
 #[tauri::command]
@@ -258,6 +272,16 @@ pub fn run() {
     let initial_file = resolve_initial_file_from_args();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+            if let Some(path) = resolve_file_from_args(&args, Some(&cwd)) {
+                let _ = app.emit("open-file", path);
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState::new(initial_file))
         .invoke_handler(tauri::generate_handler![

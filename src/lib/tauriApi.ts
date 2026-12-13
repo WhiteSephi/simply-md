@@ -126,6 +126,17 @@ export async function subscribeFileChanged(
   });
 }
 
+export async function subscribeOpenFile(
+  callback: (path: string) => void
+): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) {
+    return () => {};
+  }
+  return listen<string>('open-file', (event) => {
+    callback(event.payload);
+  });
+}
+
 export async function subscribeFileDrop(
   onHover: (hovering: boolean) => void,
   onDrop: (paths: string[]) => void

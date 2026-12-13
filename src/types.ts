@@ -9,3 +9,12 @@ export interface HeadingItem {
   text: string;
   level: number;
 }
+
+export interface DocumentTab {
+  id: string;
+  filePath: string | null;
+  content: string;
+  savedContent: string;
+  viewMode: ViewMode;
+  hasExternalChange: boolean;
+}

@@ -29,7 +29,7 @@ Ein schneller, minimalistischer **Markdown-Viewer & Editor** für Windows und Li
 ## Warum simply-md?
 
 - **Blitzschneller Lese-Modus:** Öffne \`.md\`-Dateien direkt per Doppelklick, Drag & Drop oder CLI.
-- **Nahtloses Bearbeiten:** Wechsle jederzeit zwischen **Lesen**, **WYSIWYG** und **Split-View**.
+- **Nahtloses Bearbeiten:** Wechsle jederzeit zwischen **Lesen**, **Edit** und **Split-View**.
 - **Auto-Reload:** Externe Änderungen (z. B. durch einen Editor oder KI-Agenten) werden sofort erkannt.
 
 ### Aufgabenliste
@@ -51,7 +51,7 @@ function greet(name: string): string {
 | Modus | Tastenkürzel | Beschreibung |
 | :--- | :--- | :--- |
 | Lesen | \`Strg+1\` | Fokussiertes Lesen |
-| WYSIWYG | \`Strg+2\` | Visuelles Bearbeiten |
+| Edit | \`Strg+2\` | Visuelles Bearbeiten |
 | Split | \`Strg+3\` | Quelltext & Live-Vorschau |
 `;
 
@@ -62,7 +62,7 @@ A fast, minimalist **Markdown viewer & editor** for Windows and Linux.
 ## Why simply-md?
 
 - **Instant Read Mode:** Open \`.md\` files via double-click, drag & drop, or CLI.
-- **Seamless Editing:** Switch anytime between **Read**, **WYSIWYG**, and **Split View**.
+- **Seamless Editing:** Switch anytime between **Read**, **Edit**, and **Split View**.
 - **Auto-Reload:** External changes are detected automatically without losing unsaved edits.
 
 ### Task List
@@ -84,7 +84,7 @@ function greet(name: string): string {
 | Mode | Shortcut | Description |
 | :--- | :--- | :--- |
 | Read | \`Ctrl+1\` | Distraction-free reading |
-| WYSIWYG | \`Ctrl+2\` | Visual editing |
+| Edit | \`Ctrl+2\` | Visual editing |
 | Split | \`Ctrl+3\` | Source & live preview |
 `;
 

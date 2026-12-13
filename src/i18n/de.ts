@@ -9,7 +9,7 @@ export const de = {
   untitled: 'Unbenannt.md',
   modes: {
     read: 'Lesen',
-    wysiwyg: 'WYSIWYG',
+    wysiwyg: 'Edit',
     split: 'Split',
   },
   tooltips: {
@@ -21,7 +21,7 @@ export const de = {
     theme: 'Design wechseln',
     language: 'Sprache wechseln (DE/EN)',
     readMode: 'Lese-Modus (Strg+1)',
-    wysiwygMode: 'WYSIWYG-Editor (Strg+2)',
+    wysiwygMode: 'Edit-Modus (Strg+2)',
     splitMode: 'Quelltext & Vorschau (Strg+3)',
   },
   themeLabels: {

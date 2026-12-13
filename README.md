@@ -1,73 +1,91 @@
 # simply-md
 
-> Ein moderner, minimalistischer und extrem schneller Markdown-Viewer mit optionaler Bearbeitung (WYSIWYG & Split-View) für Windows und Linux – als portable Einzeldatei.
+> Ein moderner, minimalistischer und extrem schneller Markdown-Viewer mit optionaler Bearbeitung (**Edit** & **Split-View**) für **Windows** und **Linux** – kompakt (~10 MB), 100 % lokal und ohne Telemetrie.
+
+[![Downloads](https://img.shields.io/github/downloads/WhiteSephi/simply-md/total?style=flat-square)](https://github.com/WhiteSephi/simply-md/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 
 ---
 
 ## ✨ Features
 
-- **Blitzschneller Lese-Modus (Standard):** Zentrierte, augenfreundliche Typografie mit GitHub Flavored Markdown (Tabellen, Aufgabenlisten, Zitate, Code-Highlighting mit Copy-Button).
-- **Nahtloses Bearbeiten:** Umschaltbar zwischen **Lese-Modus**, **WYSIWYG-Editor** und **Quelltext / Split-View**.
-- **Inhaltsverzeichnis (Outline-Sidebar):** Ein-/ausblendbare Gliederung mit direkter Sprungnavigation.
-- **Suche in der Datei (`Strg+F`):** Schnelle Live-Suche mit Treffer-Highlighting und Vor-/Zurück-Navigation.
-- **Auto-Reload:** Erkennt externe Änderungen an der geöffneten `.md`-Datei automatisch, ohne ungespeicherte eigene Änderungen zu überschreiben.
-- **Schnelles Öffnen:** Per Drag & Drop, Datei-Dialog (`Strg+O`) oder direkt über „Öffnen mit“ / CLI-Argument.
-- **Design & Sprache:** Light-, Dark- und System-Theme sowie Deutsch & Englisch (automatisch nach Systemsprache, umschaltbar).
+- **Blitzschneller Lese-Modus (Standard):** Zentrierte, augenfreundliche Typografie mit GitHub Flavored Markdown (Tabellen, Aufgabenlisten, Zitate, Syntax-Highlighting mit Copy-Button).
+- **Nahtloses Bearbeiten:** Jederzeit umschaltbar zwischen **Lesen**, **Edit** (visueller Editor) und **Split** (gerenderte Vorschau links, Markdown-Code rechts).
+- **Synchroner Split-Modus:** Zeilensynchrones Scrollen in beide Richtungen sowie bidirektionaler Klick- & Cursor-Fokus-Sync.
+- **Single-Instance mit Tabs:** Weitere `.md`-Dateien öffnen sich per Doppelklick, „Öffnen mit“ oder Drag & Drop direkt als neuer Tab im selben Fenster.
+- **Inhaltsverzeichnis & Suche:** Ein-/ausblendbare Outline-Sidebar mit direkter Sprungnavigation und Live-Suche (`Strg+F`).
+- **Auto-Reload:** Erkennt externe Änderungen (z. B. durch andere Editoren oder KI-Agenten) automatisch, ohne ungespeicherte eigene Änderungen zu überschreiben.
+- **Design & Sprache:** Light-, Dark- und System-Theme sowie automatische Sprach-Erkennung (Deutsch / Englisch).
 
 ---
 
-## 🛠️ Tech-Stack & Voraussetzungen
+## 📥 Installation (Windows & Linux)
 
-- **Desktop-Shell & Dateisystem:** Tauri v2 (Rust)
-- **Frontend:** React, TypeScript, Vite
-- **Markdown & Editoren:** `marked`, `highlight.js`, `DOMPurify`, TipTap v2 (`tiptap-markdown`), CodeMirror 6
-- **System-Abhängigkeiten zum Entwickeln:** Node.js (20+), Rust (`cargo`/`rustc`) sowie plattformspezifische Build-Tools (Windows: Visual Studio C++ Build Tools; Linux: WebKitGTK-Entwicklungspakete)
-- **Linux / CachyOS (Arch):** Für das Ausführen wird `webkit2gtk-4.1` benötigt (für `.AppImage` optional `fuse2`; alternativ steht die direkte Linux-Binary `simply-md` im Release bereit).
+Die fertigen Dateien findest du auf der [**GitHub-Releases-Seite**](https://github.com/WhiteSephi/simply-md/releases).
 
----
+### 🪟 Windows
+- **Setup-Installer (empfohlen):** `simply-md_*_x64-setup.exe` herunterladen und ausführen. Installiert sauber ins Benutzerverzeichnis (`%LOCALAPPDATA%\simply-md`, keine Admin-Rechte nötig, Updates einfach drüberinstallieren).
+- **Portabel (ohne Installation):** `simply-md.exe` herunterladen und an einem beliebigen Ort ablegen.
+- **Als Standard für `.md` festlegen:** Rechtsklick auf eine `.md`-Datei → **Öffnen mit** → **Andere App auswählen** → `simply-md` → **Immer**.
 
-## 🚀 Installation & Setup
-
-1. **Repository klonen:**
-   ```bash
-   git clone https://github.com/WhiteSephi/simply-md.git
-   cd simply-md
-   ```
-
-2. **Abhängigkeiten installieren:**
-   ```bash
-   npm install
-   ```
-
----
-
-## 💻 Verwendung / Starten
-
-- **Entwicklungsmodus (Desktop-App):**
+### 🐧 Linux
+- **Arch Linux / CachyOS:**
+  - Voraussetzung: `webkit2gtk-4.1` (`sudo pacman -S webkit2gtk-4.1`)
+  - **Direkte Binary (empfohlen ohne FUSE):** `simply-md` herunterladen, ausführbar machen (`chmod +x simply-md`) und starten (`./simply-md`).
+  - **AppImage:** `simply-md_*.AppImage` herunterladen (benötigt ggf. `fuse2`: `sudo pacman -S fuse2`), `chmod +x simply-md_*.AppImage && ./simply-md_*.AppImage`.
+- **Debian / Ubuntu:**
   ```bash
-  npm run tauri dev
+  sudo apt install ./simply-md_*_amd64.deb
   ```
-- **Produktiven Build (portable Binary) erstellen:**
+- **Universell (AppImage):**
   ```bash
-  npm run tauri build
+  chmod +x simply-md_*.AppImage
+  ./simply-md_*.AppImage
   ```
 
 ---
 
-## 📂 Projektstruktur
+## ⌨️ Tastenkürzel
 
-```text
-.
-├── .github/workflows/   # CI-Workflows für Windows & Linux Builds
-├── src/                 # React/TypeScript-Frontend
-├── src-tauri/           # Rust-Backend & Tauri-Konfiguration
-├── LICENSE              # MIT-Lizenz
-└── CHANGELOG.md         # Chronologische Änderungshistorie
+| Kürzel | Aktion |
+| :--- | :--- |
+| `Strg+O` | Datei öffnen |
+| `Strg+N` | Neuen Tab erstellen |
+| `Strg+S` | Speichern |
+| `Strg+W` | Aktiven Tab schließen |
+| `Strg+Tab` / `Strg+Shift+Tab` | Zwischen Tabs wechseln |
+| `Strg+F` | Im Dokument suchen |
+| `Strg+B` | Inhaltsverzeichnis ein-/ausblenden |
+| `Strg+1` / `Strg+2` / `Strg+3` | Modus wechseln (**Lesen** / **Edit** / **Split**) |
+
+---
+
+## 🛠️ Entwicklung & Tests
+
+**Voraussetzungen:** Node.js (20+), Rust (`cargo`/`rustc`) sowie plattformspezifische Build-Tools (Windows: Visual Studio C++ Build Tools; Linux: `libwebkit2gtk-4.1-dev`, `libappindicator3-dev`, `librsvg2-dev`, `patchelf`).
+
+```bash
+# Repository klonen & Abhängigkeiten installieren
+git clone https://github.com/WhiteSephi/simply-md.git
+cd simply-md
+npm install
+
+# Entwicklungsmodus starten
+npm run tauri dev
+
+# Tests & Coverage ausführen
+npm test
+npm run test:coverage
+cargo test --manifest-path src-tauri/Cargo.toml
+
+# Produktiven Build erzeugen
+npm run tauri build
 ```
 
 ---
 
-## 🤖 KI-Hinweis / AI Disclosure
+## 📄 Lizenz & KI-Hinweis
 
-> Dieses Projekt wurde mit KI-Unterstützung (Google Antigravity) entwickelt. Feedback und Verbesserungsvorschläge sind willkommen!  
-> *Developed with AI assistance. Feedback and contributions are welcome.*
+- **Lizenz:** [MIT](LICENSE)
+- **KI-Hinweis / AI Disclosure:** Dieses Projekt wurde mit KI-Unterstützung (Google Antigravity) entwickelt. Feedback und Verbesserungsvorschläge sind willkommen!  
+  *Developed with AI assistance. Feedback and contributions are welcome.*

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { RefObject, useEffect, useMemo, useRef } from 'react';
 import { Translations } from '../i18n';
 import { renderMarkdown } from '../lib/markdown';
 
@@ -9,6 +9,7 @@ interface ReaderViewProps {
   activeMatchIndex: number;
   onMatchCountChange: (count: number) => void;
   compact?: boolean;
+  scrollRef?: RefObject<HTMLDivElement | null>;
 }
 
 function clearHighlights(container: HTMLElement): void {
@@ -98,6 +99,7 @@ export function ReaderView({
   activeMatchIndex,
   onMatchCountChange,
   compact = false,
+  scrollRef,
 }: ReaderViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const { html } = useMemo(() => renderMarkdown(markdown), [markdown]);
@@ -152,7 +154,10 @@ export function ReaderView({
   }, [html, searchQuery, activeMatchIndex, onMatchCountChange]);
 
   return (
-    <div className={compact ? 'split-pane-preview' : 'reader-scroll'}>
+    <div
+      ref={scrollRef}
+      className={compact ? 'split-pane-preview' : 'reader-scroll'}
+    >
       <article
         ref={containerRef}
         className={`markdown-body ${compact ? '' : 'reader-container'}`}

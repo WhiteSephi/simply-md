@@ -4,6 +4,13 @@ Alle relevanten Änderungen an diesem Projekt werden in dieser Datei dokumentier
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.5.0] - 2026-12-13
+### Added
+- Bidirektionales, zeilensynchrones Scrollen im **Split-Modus** über Quellzeilen-Anker (`data-source-line`).
+
+### Changed
+- Im **Split-Modus** wird die gerenderte Vorschau nun links und der Markdown-Quelltext rechts angezeigt.
+
 ## [0.4.1] - 2026-12-13
 ### Changed
 - Checkboxen „Run simply-md“ und „Create desktop shortcut“ über einen NSIS-Hook aus der Abschlussseite des Windows-Installers entfernt.

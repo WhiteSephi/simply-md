@@ -1,6 +1,6 @@
 import DOMPurify from 'dompurify';
 import hljs from 'highlight.js';
-import { Marked } from 'marked';
+import { Marked, TokensList } from 'marked';
 import { HeadingItem } from '../types';
 
 export interface RenderedMarkdown {
@@ -70,9 +70,31 @@ export function renderMarkdown(markdown: string): RenderedMarkdown {
     },
   });
 
-  const rawHtml = marked.parse(markdown) as string;
+  const tokenList = marked.lexer(markdown);
+  let currentLine = 1;
+  const htmlParts: string[] = [];
+
+  for (const token of tokenList) {
+    const startLine = currentLine;
+    const rawLines = token.raw ? (token.raw.match(/\n/g)?.length ?? 0) : 0;
+    currentLine += rawLines;
+
+    if (token.type === 'space') {
+      continue;
+    }
+
+    const singleList = Object.assign([token], { links: tokenList.links }) as TokensList;
+    const blockHtml = marked.parser(singleList);
+    const taggedHtml = blockHtml.replace(
+      /^<([a-zA-Z0-9]+)/,
+      `<$1 data-source-line="${startLine}"`
+    );
+    htmlParts.push(taggedHtml);
+  }
+
+  const rawHtml = htmlParts.join('');
   const html = DOMPurify.sanitize(rawHtml, {
-    ADD_ATTR: ['id', 'type', 'checked', 'disabled', 'class'],
+    ADD_ATTR: ['id', 'type', 'checked', 'disabled', 'class', 'data-source-line'],
   });
 
   return { html, headings };

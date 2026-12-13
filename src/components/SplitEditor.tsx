@@ -19,6 +19,11 @@ interface SplitEditorProps {
   onChange: (nextMarkdown: string) => void;
 }
 
+interface ScrollAnchor {
+  line: number;
+  top: number;
+}
+
 const markdownHighlightStyle = HighlightStyle.define([
   { tag: tags.heading, fontWeight: '700', color: 'var(--accent)' },
   { tag: tags.strong, fontWeight: '700' },
@@ -28,6 +33,25 @@ const markdownHighlightStyle = HighlightStyle.define([
   { tag: tags.link, color: 'var(--accent)', textDecoration: 'underline' },
   { tag: tags.quote, color: 'var(--text-secondary)', fontStyle: 'italic' },
 ]);
+
+function getPreviewAnchors(previewEl: HTMLElement): ScrollAnchor[] {
+  const containerTop = previewEl.getBoundingClientRect().top;
+  const currentScroll = previewEl.scrollTop;
+  const elements = previewEl.querySelectorAll<HTMLElement>('[data-source-line]');
+  const anchors: ScrollAnchor[] = [];
+
+  elements.forEach((el) => {
+    const lineAttr = el.getAttribute('data-source-line');
+    if (!lineAttr) return;
+    const line = Number.parseInt(lineAttr, 10);
+    if (!Number.isFinite(line)) return;
+    const top = el.getBoundingClientRect().top - containerTop + currentScroll;
+    anchors.push({ line, top });
+  });
+
+  anchors.sort((a, b) => a.line - b.line);
+  return anchors;
+}
 
 export function SplitEditor({
   t,
@@ -39,14 +63,28 @@ export function SplitEditor({
   onChange,
 }: SplitEditorProps) {
   const editorHostRef = useRef<HTMLDivElement>(null);
+  const previewScrollRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const isInternalChangeRef = useRef(false);
+  const syncLockRef = useRef<'editor' | 'preview' | null>(null);
+  const syncUnlockTimerRef = useRef<number | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
   const [splitPercent, setSplitPercent] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
+
+  const lockSync = (source: 'editor' | 'preview') => {
+    syncLockRef.current = source;
+    if (syncUnlockTimerRef.current !== null) {
+      window.clearTimeout(syncUnlockTimerRef.current);
+    }
+    syncUnlockTimerRef.current = window.setTimeout(() => {
+      syncLockRef.current = null;
+      syncUnlockTimerRef.current = null;
+    }, 80);
+  };
 
   useEffect(() => {
     const host = editorHostRef.current;
@@ -107,7 +145,133 @@ export function SplitEditor({
     });
     viewRef.current = view;
 
+    const editorScroller = view.scrollDOM;
+    const previewEl = previewScrollRef.current;
+
+    const handleEditorScroll = () => {
+      if (!previewEl || syncLockRef.current === 'preview') return;
+
+      const maxEditorScroll = editorScroller.scrollHeight - editorScroller.clientHeight;
+      const maxPreviewScroll = previewEl.scrollHeight - previewEl.clientHeight;
+      if (maxPreviewScroll <= 0) return;
+
+      lockSync('editor');
+
+      if (editorScroller.scrollTop <= 1) {
+        previewEl.scrollTop = 0;
+        return;
+      }
+      if (maxEditorScroll > 0 && editorScroller.scrollTop >= maxEditorScroll - 2) {
+        previewEl.scrollTop = maxPreviewScroll;
+        return;
+      }
+
+      const anchors = getPreviewAnchors(previewEl);
+      if (anchors.length === 0) {
+        const ratio = maxEditorScroll > 0 ? editorScroller.scrollTop / maxEditorScroll : 0;
+        previewEl.scrollTop = ratio * maxPreviewScroll;
+        return;
+      }
+
+      const block = view.lineBlockAtHeight(editorScroller.scrollTop);
+      const lineInfo = view.state.doc.lineAt(block.from);
+      const frac = block.height > 0 ? (editorScroller.scrollTop - block.top) / block.height : 0;
+      const exactLine = lineInfo.number + Math.max(0, Math.min(1, frac));
+
+      let targetTop = 0;
+      if (exactLine <= anchors[0].line) {
+        const ratio = (exactLine - 1) / Math.max(1, anchors[0].line - 1);
+        targetTop = Math.max(0, ratio * anchors[0].top);
+      } else if (exactLine >= anchors[anchors.length - 1].line) {
+        const last = anchors[anchors.length - 1];
+        const totalLines = Math.max(last.line + 1, view.state.doc.lines);
+        const ratio = (exactLine - last.line) / Math.max(1, totalLines - last.line);
+        targetTop = last.top + ratio * Math.max(0, maxPreviewScroll - last.top);
+      } else {
+        for (let i = 0; i < anchors.length - 1; i++) {
+          const curr = anchors[i];
+          const next = anchors[i + 1];
+          if (exactLine >= curr.line && exactLine <= next.line) {
+            const span = Math.max(1, next.line - curr.line);
+            const ratio = (exactLine - curr.line) / span;
+            targetTop = curr.top + ratio * (next.top - curr.top);
+            break;
+          }
+        }
+      }
+
+      previewEl.scrollTop = Math.max(0, Math.min(maxPreviewScroll, targetTop));
+    };
+
+    const handlePreviewScroll = () => {
+      if (!previewEl || syncLockRef.current === 'editor') return;
+
+      const maxPreviewScroll = previewEl.scrollHeight - previewEl.clientHeight;
+      const maxEditorScroll = editorScroller.scrollHeight - editorScroller.clientHeight;
+      if (maxEditorScroll <= 0) return;
+
+      lockSync('preview');
+
+      if (previewEl.scrollTop <= 1) {
+        editorScroller.scrollTop = 0;
+        return;
+      }
+      if (maxPreviewScroll > 0 && previewEl.scrollTop >= maxPreviewScroll - 2) {
+        editorScroller.scrollTop = maxEditorScroll;
+        return;
+      }
+
+      const anchors = getPreviewAnchors(previewEl);
+      if (anchors.length === 0) {
+        const ratio = maxPreviewScroll > 0 ? previewEl.scrollTop / maxPreviewScroll : 0;
+        editorScroller.scrollTop = ratio * maxEditorScroll;
+        return;
+      }
+
+      const scrollTop = previewEl.scrollTop;
+      let exactLine = 1;
+
+      if (scrollTop <= anchors[0].top) {
+        const ratio = anchors[0].top > 0 ? scrollTop / anchors[0].top : 0;
+        exactLine = 1 + ratio * Math.max(0, anchors[0].line - 1);
+      } else if (scrollTop >= anchors[anchors.length - 1].top) {
+        const last = anchors[anchors.length - 1];
+        const totalLines = view.state.doc.lines;
+        const remaining = Math.max(1, maxPreviewScroll - last.top);
+        const ratio = (scrollTop - last.top) / remaining;
+        exactLine = last.line + ratio * Math.max(0, totalLines - last.line);
+      } else {
+        for (let i = 0; i < anchors.length - 1; i++) {
+          const curr = anchors[i];
+          const next = anchors[i + 1];
+          if (scrollTop >= curr.top && scrollTop <= next.top) {
+            const span = Math.max(1, next.top - curr.top);
+            const ratio = (scrollTop - curr.top) / span;
+            exactLine = curr.line + ratio * (next.line - curr.line);
+            break;
+          }
+        }
+      }
+
+      const totalLines = view.state.doc.lines;
+      const intLine = Math.max(1, Math.min(totalLines, Math.floor(exactLine)));
+      const subFrac = Math.max(0, exactLine - intLine);
+      const lineObj = view.state.doc.line(intLine);
+      const block = view.lineBlockAt(lineObj.from);
+      const targetTop = block.top + subFrac * block.height;
+
+      editorScroller.scrollTop = Math.max(0, Math.min(maxEditorScroll, targetTop));
+    };
+
+    editorScroller.addEventListener('scroll', handleEditorScroll, { passive: true });
+    previewEl?.addEventListener('scroll', handlePreviewScroll, { passive: true });
+
     return () => {
+      editorScroller.removeEventListener('scroll', handleEditorScroll);
+      previewEl?.removeEventListener('scroll', handlePreviewScroll);
+      if (syncUnlockTimerRef.current !== null) {
+        window.clearTimeout(syncUnlockTimerRef.current);
+      }
       view.destroy();
       viewRef.current = null;
     };
@@ -156,17 +320,8 @@ export function SplitEditor({
   return (
     <div ref={containerRef} className="split-container">
       <div
-        ref={editorHostRef}
-        className="split-pane-source"
-        style={{ width: `${splitPercent}%` }}
-      />
-      <div
-        className={`split-divider ${isDragging ? 'dragging' : ''}`}
-        onMouseDown={() => setIsDragging(true)}
-      />
-      <div
         style={{
-          width: `${100 - splitPercent}%`,
+          width: `${splitPercent}%`,
           display: 'flex',
           flexDirection: 'column',
           minWidth: 0,
@@ -178,9 +333,19 @@ export function SplitEditor({
           searchQuery={searchQuery}
           activeMatchIndex={activeMatchIndex}
           onMatchCountChange={onMatchCountChange}
+          scrollRef={previewScrollRef}
           compact
         />
       </div>
+      <div
+        className={`split-divider ${isDragging ? 'dragging' : ''}`}
+        onMouseDown={() => setIsDragging(true)}
+      />
+      <div
+        ref={editorHostRef}
+        className="split-pane-source"
+        style={{ width: `${100 - splitPercent}%` }}
+      />
     </div>
   );
 }

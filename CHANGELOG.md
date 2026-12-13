@@ -4,6 +4,12 @@ Alle relevanten Änderungen an diesem Projekt werden in dieser Datei dokumentier
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.6.0] - 2026-12-13
+### Added
+- **Bidirektionaler Klick- & Cursor-Fokus-Sync im Split-Modus:**
+  - Klicken oder Navigieren im Code rechts hebt den zugehörigen gerenderten Block links mit Akzent-Linie & Schimmer hervor und scrollt ihn bei Bedarf ins Sichtfeld.
+  - Klicken auf einen Absatz, eine Überschrift oder Tabelle links setzt den Cursor rechts direkt in die passende Markdown-Zeile und hebt diese samt Zeilennummer hervor.
+
 ## [0.5.0] - 2026-12-13
 ### Added
 - Bidirektionales, zeilensynchrones Scrollen im **Split-Modus** über Quellzeilen-Anker (`data-source-line`).

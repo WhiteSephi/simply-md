@@ -222,6 +222,16 @@
   border-radius: 8px;
 }
 
+.markdown-body [data-source-line] {
+  transition: background-color 0.16s ease, box-shadow 0.16s ease;
+  border-radius: 6px;
+}
+
+.markdown-body .sync-active-block {
+  background: var(--accent-soft);
+  box-shadow: -4px 0 0 var(--accent), 6px 0 0 var(--accent-soft), -4px 0 0 2px var(--accent-soft);
+}
+
 /* highlight.js theme tokens */
 .hljs-comment,
 .hljs-quote {

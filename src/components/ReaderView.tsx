@@ -10,6 +10,8 @@ interface ReaderViewProps {
   onMatchCountChange: (count: number) => void;
   compact?: boolean;
   scrollRef?: RefObject<HTMLDivElement | null>;
+  activeSourceLine?: number | null;
+  onSelectSourceLine?: (line: number) => void;
 }
 
 function clearHighlights(container: HTMLElement): void {
@@ -100,6 +102,8 @@ export function ReaderView({
   onMatchCountChange,
   compact = false,
   scrollRef,
+  activeSourceLine,
+  onSelectSourceLine,
 }: ReaderViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const { html } = useMemo(() => renderMarkdown(markdown), [markdown]);
@@ -153,6 +157,68 @@ export function ReaderView({
     onMatchCountChange(count);
   }, [html, searchQuery, activeMatchIndex, onMatchCountChange]);
 
+  // Highlight active block corresponding to cursor line in split mode.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    container.querySelectorAll('.sync-active-block').forEach((el) => {
+      el.classList.remove('sync-active-block');
+    });
+
+    if (activeSourceLine == null) return;
+
+    const blocks = container.querySelectorAll<HTMLElement>('[data-source-line]');
+    let matched: HTMLElement | null = null;
+    let fallback: HTMLElement | null = null;
+
+    for (const el of blocks) {
+      const start = Number.parseInt(el.getAttribute('data-source-line') ?? '', 10);
+      const end = Number.parseInt(
+        el.getAttribute('data-source-end-line') ?? String(start),
+        10
+      );
+      if (!Number.isFinite(start)) continue;
+      if (start <= activeSourceLine && activeSourceLine <= end) {
+        matched = el;
+      } else if (start <= activeSourceLine) {
+        fallback = el;
+      }
+    }
+
+    const target = matched ?? fallback;
+    if (!target) return;
+
+    target.classList.add('sync-active-block');
+
+    const scroller = scrollRef?.current;
+    if (scroller) {
+      const scrollerRect = scroller.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      if (targetRect.top < scrollerRect.top || targetRect.bottom > scrollerRect.bottom) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+  }, [html, activeSourceLine, scrollRef]);
+
+  const handleArticleClick = (event: React.MouseEvent<HTMLElement>) => {
+    if (!onSelectSourceLine) return;
+    const selection = window.getSelection()?.toString();
+    if (selection && selection.length > 0) return;
+
+    const clickedEl = event.target as HTMLElement | null;
+    if (!clickedEl) return;
+    if (clickedEl.closest('a') || clickedEl.closest('.code-copy-btn')) return;
+
+    const block = clickedEl.closest<HTMLElement>('[data-source-line]');
+    if (!block) return;
+
+    const line = Number.parseInt(block.getAttribute('data-source-line') ?? '', 10);
+    if (Number.isFinite(line)) {
+      onSelectSourceLine(line);
+    }
+  };
+
   return (
     <div
       ref={scrollRef}
@@ -161,6 +227,7 @@ export function ReaderView({
       <article
         ref={containerRef}
         className={`markdown-body ${compact ? '' : 'reader-container'}`}
+        onClick={handleArticleClick}
       />
     </div>
   );

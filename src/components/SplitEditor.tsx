@@ -1,10 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { markdown as markdownLang } from '@codemirror/lang-markdown';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { languages } from '@codemirror/language-data';
 import { EditorState } from '@codemirror/state';
-import { EditorView, keymap, lineNumbers } from '@codemirror/view';
+import {
+  EditorView,
+  highlightActiveLine,
+  highlightActiveLineGutter,
+  keymap,
+  lineNumbers,
+} from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { Translations } from '../i18n';
 import { ReaderView } from './ReaderView';
@@ -74,8 +80,9 @@ export function SplitEditor({
 
   const [splitPercent, setSplitPercent] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
+  const [activeSourceLine, setActiveSourceLine] = useState<number | null>(1);
 
-  const lockSync = (source: 'editor' | 'preview') => {
+  const lockSync = useCallback((source: 'editor' | 'preview') => {
     syncLockRef.current = source;
     if (syncUnlockTimerRef.current !== null) {
       window.clearTimeout(syncUnlockTimerRef.current);
@@ -84,7 +91,27 @@ export function SplitEditor({
       syncLockRef.current = null;
       syncUnlockTimerRef.current = null;
     }, 80);
-  };
+  }, []);
+
+  const handleSelectSourceLine = useCallback(
+    (line: number) => {
+      setActiveSourceLine(line);
+      const view = viewRef.current;
+      if (!view) return;
+
+      const totalLines = view.state.doc.lines;
+      const clampedLine = Math.max(1, Math.min(totalLines, line));
+      const lineObj = view.state.doc.line(clampedLine);
+
+      lockSync('preview');
+      view.dispatch({
+        selection: { anchor: lineObj.from },
+        effects: EditorView.scrollIntoView(lineObj.from, { y: 'center' }),
+      });
+      view.focus();
+    },
+    [lockSync]
+  );
 
   useEffect(() => {
     const host = editorHostRef.current;
@@ -109,7 +136,12 @@ export function SplitEditor({
           borderRight: '1px solid var(--border)',
         },
         '.cm-activeLine': {
-          backgroundColor: 'var(--bg-elevated)',
+          backgroundColor: 'var(--accent-soft)',
+        },
+        '.cm-activeLineGutter': {
+          backgroundColor: 'var(--accent-soft)',
+          color: 'var(--accent)',
+          fontWeight: '600',
         },
         '.cm-cursor': {
           borderLeftColor: 'var(--accent)',
@@ -125,6 +157,8 @@ export function SplitEditor({
       doc: markdown,
       extensions: [
         lineNumbers(),
+        highlightActiveLine(),
+        highlightActiveLineGutter(),
         history(),
         keymap.of([...defaultKeymap, ...historyKeymap]),
         markdownLang({ codeLanguages: languages }),
@@ -132,6 +166,12 @@ export function SplitEditor({
         EditorView.lineWrapping,
         theme,
         EditorView.updateListener.of((update) => {
+          if (update.selectionSet || update.docChanged) {
+            const lineNum = update.state.doc.lineAt(
+              update.state.selection.main.head
+            ).number;
+            setActiveSourceLine(lineNum);
+          }
           if (!update.docChanged) return;
           isInternalChangeRef.current = true;
           onChangeRef.current(update.state.doc.toString());
@@ -334,6 +374,8 @@ export function SplitEditor({
           activeMatchIndex={activeMatchIndex}
           onMatchCountChange={onMatchCountChange}
           scrollRef={previewScrollRef}
+          activeSourceLine={activeSourceLine}
+          onSelectSourceLine={handleSelectSourceLine}
           compact
         />
       </div>

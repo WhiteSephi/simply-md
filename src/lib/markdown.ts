@@ -78,6 +78,7 @@ export function renderMarkdown(markdown: string): RenderedMarkdown {
     const startLine = currentLine;
     const rawLines = token.raw ? (token.raw.match(/\n/g)?.length ?? 0) : 0;
     currentLine += rawLines;
+    const endLine = Math.max(startLine, currentLine - 1);
 
     if (token.type === 'space') {
       continue;
@@ -87,14 +88,22 @@ export function renderMarkdown(markdown: string): RenderedMarkdown {
     const blockHtml = marked.parser(singleList);
     const taggedHtml = blockHtml.replace(
       /^<([a-zA-Z0-9]+)/,
-      `<$1 data-source-line="${startLine}"`
+      `<$1 data-source-line="${startLine}" data-source-end-line="${endLine}"`
     );
     htmlParts.push(taggedHtml);
   }
 
   const rawHtml = htmlParts.join('');
   const html = DOMPurify.sanitize(rawHtml, {
-    ADD_ATTR: ['id', 'type', 'checked', 'disabled', 'class', 'data-source-line'],
+    ADD_ATTR: [
+      'id',
+      'type',
+      'checked',
+      'disabled',
+      'class',
+      'data-source-line',
+      'data-source-end-line',
+    ],
   });
 
   return { html, headings };

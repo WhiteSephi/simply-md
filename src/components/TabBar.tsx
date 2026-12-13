@@ -1,5 +1,6 @@
 import { Plus, X } from 'lucide-react';
 import { Translations } from '../i18n';
+import { getBaseName } from '../lib/pathUtils';
 import { DocumentTab } from '../types';
 
 interface TabBarProps {
@@ -9,11 +10,6 @@ interface TabBarProps {
   onSelectTab: (tabId: string) => void;
   onCloseTab: (tabId: string) => void;
   onNewTab: () => void;
-}
-
-function getBaseName(path: string): string {
-  const parts = path.split(/[\\/]/);
-  return parts[parts.length - 1] || path;
 }
 
 export function TabBar({

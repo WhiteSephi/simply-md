@@ -4,6 +4,15 @@ Alle relevanten Änderungen an diesem Projekt werden in dieser Datei dokumentier
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.6.2] - 2026-12-13
+### Added
+- Erweiterte Frontend-Tests für `ReaderView`, `TopBar`, `WelcomeScreen`, `ExternalChangeBanner`, `useTheme`, `useKeyboardShortcuts`, `useFileWatcher` und `pathUtils`.
+- Rohe Linux-Binary (`simply-md`) wird bei Tag-Releases zusätzlich zum `.AppImage` und `.deb` direkt angehängt (ideal für CachyOS/Arch ohne FUSE).
+
+### Fixed
+- Case-sensitive Pfadnormalisierung für Linux/POSIX-Dateisysteme (`src/lib/pathUtils.ts`), während Windows-Pfade weiterhin case-insensitive verglichen werden.
+- `WEBKIT_DISABLE_DMABUF_RENDERER=1` unter Linux gesetzt, um Wayland/WebKitGTK-Renderprobleme unter CachyOS/Arch zu vermeiden.
+
 ## [0.6.1] - 2026-12-13
 ### Added
 - Automatisierte Frontend-Testsuite (`tests/`) mit **Vitest** und Coverage-Reporting (`npm run test`, `npm run test:coverage`) für Markdown-Rendering, Übersetzungen und UI-Komponenten.

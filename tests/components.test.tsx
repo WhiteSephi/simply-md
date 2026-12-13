@@ -1,9 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { AboutModal } from '../src/components/AboutModal';
+import { ExternalChangeBanner } from '../src/components/ExternalChangeBanner';
 import { OutlineSidebar } from '../src/components/OutlineSidebar';
 import { SearchBar } from '../src/components/SearchBar';
 import { TabBar } from '../src/components/TabBar';
+import { TopBar } from '../src/components/TopBar';
+import { WelcomeScreen } from '../src/components/WelcomeScreen';
 import { de } from '../src/i18n/de';
 import { DocumentTab } from '../src/types';
 
@@ -161,5 +164,74 @@ describe('AboutModal', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('TopBar, WelcomeScreen, and ExternalChangeBanner', () => {
+  it('handles TopBar actions, mode switches, and save button state', () => {
+    const onOpen = vi.fn();
+    const onSave = vi.fn();
+    const onChangeMode = vi.fn();
+    const onOpenAbout = vi.fn();
+
+    render(
+      <TopBar
+        t={de}
+        fileName="guide.md"
+        hasDocument={true}
+        isDirty={true}
+        autoReloadNotice={true}
+        viewMode="read"
+        showOutline={true}
+        showSearch={false}
+        themeMode="dark"
+        onOpen={onOpen}
+        onNew={vi.fn()}
+        onSave={onSave}
+        onChangeMode={onChangeMode}
+        onToggleOutline={vi.fn()}
+        onToggleSearch={vi.fn()}
+        onCycleTheme={vi.fn()}
+        onOpenAbout={onOpenAbout}
+      />
+    );
+
+    expect(screen.getByText('guide.md')).toBeInTheDocument();
+    expect(screen.getByText(de.externalChange.autoReloaded)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: de.openFile }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: de.save }));
+    expect(onSave).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('tab', { name: de.modes.split }));
+    expect(onChangeMode).toHaveBeenCalledWith('split');
+
+    fireEvent.click(screen.getByTitle(de.tooltips.about));
+    expect(onOpenAbout).toHaveBeenCalledTimes(1);
+  });
+
+  it('triggers WelcomeScreen and ExternalChangeBanner callbacks', () => {
+    const onOpen = vi.fn();
+    const onNew = vi.fn();
+    const onOpenDemo = vi.fn();
+    render(<WelcomeScreen t={de} onOpen={onOpen} onNew={onNew} onOpenDemo={onOpenDemo} />);
+
+    fireEvent.click(screen.getByRole('button', { name: de.welcome.openButton }));
+    fireEvent.click(screen.getByRole('button', { name: de.welcome.newButton }));
+    fireEvent.click(screen.getByRole('button', { name: de.welcome.demoButton }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onNew).toHaveBeenCalledTimes(1);
+    expect(onOpenDemo).toHaveBeenCalledTimes(1);
+
+    const onReload = vi.fn();
+    const onDismiss = vi.fn();
+    render(<ExternalChangeBanner t={de} onReload={onReload} onDismiss={onDismiss} />);
+
+    fireEvent.click(screen.getByRole('button', { name: de.externalChange.reload }));
+    fireEvent.click(screen.getByRole('button', { name: de.externalChange.keep }));
+    expect(onReload).toHaveBeenCalledTimes(1);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });

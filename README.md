@@ -22,6 +22,7 @@
 - **Frontend:** React, TypeScript, Vite
 - **Markdown & Editoren:** `marked`, `highlight.js`, `DOMPurify`, TipTap v2 (`tiptap-markdown`), CodeMirror 6
 - **System-Abhängigkeiten zum Entwickeln:** Node.js (20+), Rust (`cargo`/`rustc`) sowie plattformspezifische Build-Tools (Windows: Visual Studio C++ Build Tools; Linux: WebKitGTK-Entwicklungspakete)
+- **Linux / CachyOS (Arch):** Für das Ausführen wird `webkit2gtk-4.1` benötigt (für `.AppImage` optional `fuse2`; alternativ steht die direkte Linux-Binary `simply-md` im Release bereit).
 
 ---
 

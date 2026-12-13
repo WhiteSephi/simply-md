@@ -14,6 +14,7 @@ import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useTheme } from './hooks/useTheme';
 import { detectInitialLocale, getTranslations } from './i18n';
 import { extractHeadings } from './lib/markdown';
+import { getBaseName, normalizePathKey } from './lib/pathUtils';
 import {
   getInitialFile,
   openMarkdownDialog,
@@ -102,15 +103,6 @@ function loadInitialOutline(): boolean {
     // Ignore storage errors.
   }
   return true;
-}
-
-function getBaseName(path: string): string {
-  const parts = path.split(/[\\/]/);
-  return parts[parts.length - 1] || path;
-}
-
-function normalizePathKey(path: string): string {
-  return path.trim().replace(/\\/g, '/').toLowerCase();
 }
 
 function createTabId(): string {

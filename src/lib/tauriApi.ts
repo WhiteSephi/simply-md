@@ -1,0 +1,105 @@
+import { invoke } from '@tauri-apps/api/core';
+import { listen, UnlistenFn } from '@tauri-apps/api/event';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
+import { open, save } from '@tauri-apps/plugin-dialog';
+
+export function isTauriRuntime(): boolean {
+  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+}
+
+export async function getInitialFile(): Promise<string | null> {
+  if (!isTauriRuntime()) {
+    return null;
+  }
+  return invoke<string | null>('get_initial_file');
+}
+
+export async function readMarkdownFile(path: string): Promise<string> {
+  if (!isTauriRuntime()) {
+    throw new Error('File system access requires the desktop runtime.');
+  }
+  return invoke<string>('read_markdown_file', { path });
+}
+
+export async function writeMarkdownFile(path: string, content: string): Promise<void> {
+  if (!isTauriRuntime()) {
+    throw new Error('File system access requires the desktop runtime.');
+  }
+  return invoke<void>('write_markdown_file', { path, content });
+}
+
+export async function watchFile(path: string): Promise<void> {
+  if (!isTauriRuntime()) {
+    return;
+  }
+  return invoke<void>('watch_file', { path });
+}
+
+export async function unwatchFile(): Promise<void> {
+  if (!isTauriRuntime()) {
+    return;
+  }
+  return invoke<void>('unwatch_file');
+}
+
+export async function openMarkdownDialog(): Promise<string | null> {
+  if (!isTauriRuntime()) {
+    return null;
+  }
+  const selected = await open({
+    multiple: false,
+    filters: [
+      {
+        name: 'Markdown',
+        extensions: ['md', 'markdown', 'mdx', 'txt'],
+      },
+    ],
+  });
+  return typeof selected === 'string' ? selected : null;
+}
+
+export async function saveMarkdownDialog(defaultPath?: string): Promise<string | null> {
+  if (!isTauriRuntime()) {
+    return null;
+  }
+  const selected = await save({
+    defaultPath,
+    filters: [
+      {
+        name: 'Markdown',
+        extensions: ['md', 'markdown'],
+      },
+    ],
+  });
+  return selected ?? null;
+}
+
+export async function subscribeFileChanged(
+  callback: (path: string) => void
+): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) {
+    return () => {};
+  }
+  return listen<string>('file-changed', (event) => {
+    callback(event.payload);
+  });
+}
+
+export async function subscribeFileDrop(
+  onHover: (hovering: boolean) => void,
+  onDrop: (paths: string[]) => void
+): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) {
+    return () => {};
+  }
+  return getCurrentWebview().onDragDropEvent((event) => {
+    if (event.payload.type === 'enter' || event.payload.type === 'over') {
+      onHover(true);
+    } else if (event.payload.type === 'leave') {
+      onHover(false);
+    } else if (event.payload.type === 'drop') {
+      onHover(false);
+      onDrop(event.payload.paths);
+    }
+  });
+}

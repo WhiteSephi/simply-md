@@ -4,6 +4,15 @@ Alle relevanten Änderungen an diesem Projekt werden in dieser Datei dokumentier
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.2.0] - 2026-12-13
+### Added
+- Tauri-v2-Desktop-App (`simply-md`) mit Rust-Backend für Dateisystemzugriff, CLI-Argument-Öffnung („Öffnen mit“) und nativem Drag & Drop.
+- Minimalistischer Lese-Modus mit GitHub Flavored Markdown (Tabellen, Aufgabenlisten, Zitate, Syntax-Highlighting mit Copy-Button).
+- Nahtlos umschaltbare Bearbeitungsmodi: **WYSIWYG-Editor** (TipTap) und **Split-View** (CodeMirror 6 + Live-Vorschau).
+- Ein-/ausblendbares Inhaltsverzeichnis (`Strg+B`), Live-Suche im Dokument (`Strg+F`) und Auto-Reload bei externen Dateiänderungen (inkl. Konflikt-Banner bei ungespeicherten Änderungen).
+- Light-, Dark- und System-Theme sowie automatische Sprach-Erkennung & Umschaltung (Deutsch / Englisch).
+- GitHub-Actions-Workflow (`.github/workflows/build.yml`) für automatische Windows- und Linux-Builds.
+
 ## [0.1.0] - 2026-12-13
 ### Added
 - Initiales Projekt-Setup für `simply-md` aus dem Basis-Template erstellt.

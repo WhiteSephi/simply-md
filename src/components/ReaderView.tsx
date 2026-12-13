@@ -109,6 +109,15 @@ export function ReaderView({
 
     container.innerHTML = html;
 
+    const tables = container.querySelectorAll('table');
+    tables.forEach((table) => {
+      if (table.parentElement?.classList.contains('table-wrapper')) return;
+      const wrapper = document.createElement('div');
+      wrapper.className = 'table-wrapper';
+      table.parentNode?.insertBefore(wrapper, table);
+      wrapper.appendChild(table);
+    });
+
     const wrappers = container.querySelectorAll('.code-block-wrapper');
     wrappers.forEach((wrapper) => {
       const codeEl = wrapper.querySelector('code');

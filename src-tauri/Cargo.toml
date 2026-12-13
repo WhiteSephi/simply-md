@@ -1,6 +1,6 @@
 [package]
 name = "simply-md"
-version = "0.2.0"
+version = "0.2.1"
 description = "A fast, minimalist Markdown viewer and editor"
 authors = ["WhiteSephi"]
 license = "MIT"

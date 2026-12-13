@@ -3,6 +3,8 @@
   font-size: 16px;
   line-height: 1.72;
   word-wrap: break-word;
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 
 .markdown-body > *:first-child {
@@ -114,6 +116,7 @@
   border-radius: 5px;
   background: var(--code-bg);
   border: 1px solid var(--code-border);
+  overflow-wrap: anywhere;
 }
 
 .markdown-body .code-block-wrapper {
@@ -142,6 +145,7 @@
   border: none;
   background: transparent;
   font-size: inherit;
+  overflow-wrap: normal;
 }
 
 .code-copy-btn {
@@ -172,6 +176,20 @@
 }
 
 /* Tables */
+.markdown-body .table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  margin: 1.25em 0;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.markdown-body .table-wrapper table {
+  margin: 0;
+  border: none;
+  border-radius: 0;
+}
+
 .markdown-body table {
   width: 100%;
   border-collapse: collapse;

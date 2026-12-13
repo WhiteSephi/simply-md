@@ -4,6 +4,11 @@ Alle relevanten Änderungen an diesem Projekt werden in dieser Datei dokumentier
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.2.1] - 2026-12-13
+### Fixed
+- Schlankes, theme-angepasstes Scrollbar-Design (`color-scheme` + dezente Custom-Scrollbars) für Light- und Dark-Mode ergänzt.
+- Horizontales Scrollen am Hauptfenster verhindert: Überbreite Tabellen scrollen nun sauber in ihrem eigenen Container, und langer Inline-Code bricht um.
+
 ## [0.2.0] - 2026-12-13
 ### Added
 - Tauri-v2-Desktop-App (`simply-md`) mit Rust-Backend für Dateisystemzugriff, CLI-Argument-Öffnung („Öffnen mit“) und nativem Drag & Drop.

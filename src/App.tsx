@@ -10,7 +10,7 @@ import { WysiwygEditor } from './components/WysiwygEditor';
 import { useFileWatcher } from './hooks/useFileWatcher';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useTheme } from './hooks/useTheme';
-import { detectInitialLocale, getTranslations, saveLocale } from './i18n';
+import { detectInitialLocale, getTranslations } from './i18n';
 import { extractHeadings } from './lib/markdown';
 import {
   getInitialFile,
@@ -20,7 +20,7 @@ import {
   subscribeFileDrop,
   writeMarkdownFile,
 } from './lib/tauriApi';
-import { Locale, ViewMode } from './types';
+import { ViewMode } from './types';
 
 const DEMO_MARKDOWN_DE = `# Willkommen bei simply-md
 
@@ -95,7 +95,7 @@ function getBaseName(path: string): string {
 
 export function App() {
   const { themeMode, resolvedTheme, cycleTheme } = useTheme();
-  const [locale, setLocale] = useState<Locale>(detectInitialLocale);
+  const locale = useMemo(() => detectInitialLocale(), []);
   const t = useMemo(() => getTranslations(locale), [locale]);
 
   const [filePath, setFilePath] = useState<string | null>(null);
@@ -252,14 +252,6 @@ export function App() {
     }
   }, []);
 
-  const handleToggleLocale = useCallback(() => {
-    setLocale((prev) => {
-      const next: Locale = prev === 'de' ? 'en' : 'de';
-      saveLocale(next);
-      return next;
-    });
-  }, []);
-
   const handleNextMatch = useCallback(() => {
     if (totalMatches === 0) return;
     setActiveMatchIndex((prev) => (prev + 1) % totalMatches);
@@ -317,7 +309,6 @@ export function App() {
         showOutline={showOutline}
         showSearch={showSearch}
         themeMode={themeMode}
-        locale={locale}
         onOpen={() => void handleOpen()}
         onNew={handleNew}
         onSave={() => void handleSave()}
@@ -325,7 +316,6 @@ export function App() {
         onToggleOutline={() => setShowOutline((prev) => !prev)}
         onToggleSearch={() => setShowSearch((prev) => !prev)}
         onCycleTheme={cycleTheme}
-        onToggleLocale={handleToggleLocale}
       />
 
       {hasExternalChange && filePath && (

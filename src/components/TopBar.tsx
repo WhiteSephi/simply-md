@@ -3,7 +3,6 @@ import {
   Columns2,
   FilePlus2,
   FolderOpen,
-  Languages,
   ListTree,
   Monitor,
   Moon,
@@ -13,7 +12,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { Translations } from '../i18n';
-import { Locale, ThemeMode, ViewMode } from '../types';
+import { ThemeMode, ViewMode } from '../types';
 
 interface TopBarProps {
   t: Translations;
@@ -25,7 +24,6 @@ interface TopBarProps {
   showOutline: boolean;
   showSearch: boolean;
   themeMode: ThemeMode;
-  locale: Locale;
   onOpen: () => void;
   onNew: () => void;
   onSave: () => void;
@@ -33,7 +31,6 @@ interface TopBarProps {
   onToggleOutline: () => void;
   onToggleSearch: () => void;
   onCycleTheme: () => void;
-  onToggleLocale: () => void;
 }
 
 export function TopBar({
@@ -46,7 +43,6 @@ export function TopBar({
   showOutline,
   showSearch,
   themeMode,
-  locale,
   onOpen,
   onNew,
   onSave,
@@ -54,7 +50,6 @@ export function TopBar({
   onToggleOutline,
   onToggleSearch,
   onCycleTheme,
-  onToggleLocale,
 }: TopBarProps) {
   const ThemeIcon = themeMode === 'light' ? Sun : themeMode === 'dark' ? Moon : Monitor;
 
@@ -150,15 +145,6 @@ export function TopBar({
           title={`${t.tooltips.theme}: ${t.themeLabels[themeMode]}`}
         >
           <ThemeIcon size={15} />
-        </button>
-
-        <button
-          className="icon-btn"
-          onClick={onToggleLocale}
-          title={t.tooltips.language}
-        >
-          <Languages size={15} />
-          <span>{locale.toUpperCase()}</span>
         </button>
       </div>
     </header>

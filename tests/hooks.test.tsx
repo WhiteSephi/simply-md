@@ -1,15 +1,25 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useActiveHeading } from '../src/hooks/useActiveHeading';
+import { useDocumentTabs } from '../src/hooks/useDocumentTabs';
 import { useFileWatcher } from '../src/hooks/useFileWatcher';
 import { useKeyboardShortcuts } from '../src/hooks/useKeyboardShortcuts';
 import { useTheme } from '../src/hooks/useTheme';
+import { de } from '../src/i18n/de';
 import * as tauriApi from '../src/lib/tauriApi';
 
 vi.mock('../src/lib/tauriApi', () => ({
   watchFile: vi.fn().mockResolvedValue(undefined),
   unwatchFile: vi.fn().mockResolvedValue(undefined),
-  subscribeFileChanged: vi.fn(),
+  subscribeFileChanged: vi.fn().mockResolvedValue(() => {}),
+  getInitialFile: vi.fn().mockResolvedValue(null),
+  showMainWindow: vi.fn().mockResolvedValue(undefined),
+  subscribeOpenFile: vi.fn().mockResolvedValue(() => {}),
+  subscribeFileDrop: vi.fn().mockResolvedValue(() => {}),
+  openMarkdownDialog: vi.fn().mockResolvedValue(null),
+  saveMarkdownDialog: vi.fn().mockResolvedValue(null),
+  readMarkdownFile: vi.fn().mockResolvedValue(''),
+  writeMarkdownFile: vi.fn().mockResolvedValue(undefined),
 }));
 
 function ThemeHarness() {
@@ -224,6 +234,65 @@ describe('useActiveHeading', () => {
     fireEvent.click(screen.getByRole('button', { name: 'jump' }));
     expect(screen.getByTestId('active-idx')).toHaveTextContent('2');
 
+    vi.restoreAllMocks();
+  });
+});
+
+function DocumentTabsHarness() {
+  const {
+    tabs,
+    activeTabId,
+    isDirty,
+    handleNew,
+    handleOpenDemo,
+    handleCycleTab,
+    handleContentChange,
+    handleCloseTab,
+  } = useDocumentTabs({ locale: 'de', t: de });
+
+  return (
+    <div>
+      <span data-testid="tab-count">{tabs.length}</span>
+      <span data-testid="active-tab">{activeTabId ?? 'none'}</span>
+      <span data-testid="is-dirty">{String(isDirty)}</span>
+      <button onClick={handleNew}>new</button>
+      <button onClick={handleOpenDemo}>demo</button>
+      <button onClick={() => handleCycleTab(1)}>next</button>
+      <button onClick={() => handleContentChange('# Changed')}>edit</button>
+      <button onClick={() => activeTabId && handleCloseTab(activeTabId)}>close</button>
+    </div>
+  );
+}
+
+describe('useDocumentTabs', () => {
+  it('creates, cycles, edits, and closes tabs cleanly', async () => {
+    render(<DocumentTabsHarness />);
+    await act(async () => {});
+
+    expect(screen.getByTestId('tab-count')).toHaveTextContent('0');
+
+    fireEvent.click(screen.getByRole('button', { name: 'demo' }));
+    expect(screen.getByTestId('tab-count')).toHaveTextContent('1');
+    expect(screen.getByTestId('is-dirty')).toHaveTextContent('false');
+    const firstId = screen.getByTestId('active-tab').textContent;
+
+    fireEvent.click(screen.getByRole('button', { name: 'new' }));
+    expect(screen.getByTestId('tab-count')).toHaveTextContent('2');
+    const secondId = screen.getByTestId('active-tab').textContent;
+    expect(secondId).not.toBe(firstId);
+
+    fireEvent.click(screen.getByRole('button', { name: 'next' }));
+    expect(screen.getByTestId('active-tab')).toHaveTextContent(firstId!);
+
+    fireEvent.click(screen.getByRole('button', { name: 'edit' }));
+    expect(screen.getByTestId('is-dirty')).toHaveTextContent('true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'next' }));
+    // Close clean demo tab after cycling? Wait: firstId is dirty, secondId is dirty (# \n vs '').
+    // Test closing dirty tab with confirm returning true:
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'close' }));
+    expect(screen.getByTestId('tab-count')).toHaveTextContent('1');
     vi.restoreAllMocks();
   });
 });

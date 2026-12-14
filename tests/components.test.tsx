@@ -94,12 +94,17 @@ describe('OutlineSidebar', () => {
           { id: 'intro', text: 'Intro', level: 1 },
           { id: 'details', text: 'Details', level: 2 },
         ]}
+        activeIndex={1}
         onSelectHeading={onSelectHeading}
       />
     );
 
+    const introBtn = screen.getByRole('button', { name: 'Intro' });
     const detailsBtn = screen.getByRole('button', { name: 'Details' });
+    expect(introBtn).not.toHaveClass('active');
     expect(detailsBtn).toHaveClass('level-2');
+    expect(detailsBtn).toHaveClass('active');
+    expect(detailsBtn).toHaveAttribute('aria-current', 'location');
     fireEvent.click(detailsBtn);
     expect(onSelectHeading).toHaveBeenCalledWith('details', 1);
   });

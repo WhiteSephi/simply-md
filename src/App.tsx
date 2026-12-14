@@ -9,6 +9,7 @@ import { TabBar } from './components/TabBar';
 import { TopBar } from './components/TopBar';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { WysiwygEditor } from './components/WysiwygEditor';
+import { useActiveHeading } from './hooks/useActiveHeading';
 import { useFileWatcher } from './hooks/useFileWatcher';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useTheme } from './hooks/useTheme';
@@ -150,6 +151,14 @@ export function App() {
   const viewMode = activeTab?.viewMode ?? 'read';
 
   const headings = useMemo(() => extractHeadings(content), [content]);
+
+  const { activeHeadingIndex, selectHeadingIndex } = useActiveHeading({
+    activeTabId,
+    viewMode,
+    content,
+    headingsCount: headings.length,
+    enabled: showOutline && hasDocument,
+  });
 
   const openFileInTab = useCallback(
     async (path: string) => {
@@ -475,6 +484,7 @@ export function App() {
 
   const handleSelectHeading = useCallback(
     (id: string, index: number) => {
+      selectHeadingIndex(index);
       let target: HTMLElement | null = null;
 
       if (viewMode === 'wysiwyg') {
@@ -511,7 +521,7 @@ export function App() {
         target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     },
-    [viewMode]
+    [selectHeadingIndex, viewMode]
   );
 
   const handleNextMatch = useCallback(() => {
@@ -616,6 +626,7 @@ export function App() {
             <OutlineSidebar
               t={t}
               headings={headings}
+              activeIndex={activeHeadingIndex}
               onSelectHeading={handleSelectHeading}
             />
           )}

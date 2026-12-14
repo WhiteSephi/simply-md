@@ -4,6 +4,10 @@ Alle relevanten Änderungen an diesem Projekt werden in dieser Datei dokumentier
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.7.0] - 2026-12-14
+### Added
+- **Aktive Abschnittsmarkierung (Scroll-Spy) im Inhaltsverzeichnis:** Zeigt in allen drei Modi (**Lesen**, **Edit**, **Split**) optisch mit Akzent-Linie und Hintergrund an, in welchem Abschnitt des Dokuments man sich gerade befindet, und scrollt lange Inhaltsverzeichnisse automatisch mit.
+
 ## [0.6.3] - 2026-12-13
 ### Changed
 - `README.md` überarbeitet: kompakte Projektbeschreibung, Tastenkürzel, Entwicklungs-/Testbefehle sowie Installationsanleitungen für Windows und Linux (inkl. CachyOS/Arch & Debian/Ubuntu).

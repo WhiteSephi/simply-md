@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useActiveHeading } from '../src/hooks/useActiveHeading';
 import { useFileWatcher } from '../src/hooks/useFileWatcher';
 import { useKeyboardShortcuts } from '../src/hooks/useKeyboardShortcuts';
 import { useTheme } from '../src/hooks/useTheme';
@@ -150,5 +151,79 @@ describe('useFileWatcher', () => {
       />
     );
     expect(tauriApi.unwatchFile).toHaveBeenCalled();
+  });
+});
+
+function ActiveHeadingHarness() {
+  const { activeHeadingIndex, selectHeadingIndex } = useActiveHeading({
+    activeTabId: 'tab-1',
+    viewMode: 'read',
+    content: '# One\n## Two\n### Three',
+    headingsCount: 3,
+    enabled: true,
+  });
+
+  return (
+    <div>
+      <div data-testid="active-idx">{String(activeHeadingIndex)}</div>
+      <button onClick={() => selectHeadingIndex(2)}>jump</button>
+      <div className="reader-scroll">
+        <article className="markdown-body">
+          <h1>One</h1>
+          <h2>Two</h2>
+          <h3>Three</h3>
+        </article>
+      </div>
+    </div>
+  );
+}
+
+describe('useActiveHeading', () => {
+  it('tracks scrolled headings and supports immediate manual selection', async () => {
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      cb(0);
+      return 1;
+    });
+
+    const { container } = render(<ActiveHeadingHarness />);
+    const scroller = container.querySelector('.reader-scroll') as HTMLElement;
+    const headings = container.querySelectorAll('h1, h2, h3');
+
+    vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue({
+      top: 0,
+      bottom: 500,
+      left: 0,
+      right: 500,
+      width: 500,
+      height: 500,
+      x: 0,
+      y: 0,
+      toJSON: () => {},
+    });
+
+    const tops = [10, 45, 220];
+    headings.forEach((el, idx) => {
+      vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({
+        top: tops[idx],
+        bottom: tops[idx] + 30,
+        left: 0,
+        right: 400,
+        width: 400,
+        height: 30,
+        x: 0,
+        y: tops[idx],
+        toJSON: () => {},
+      });
+    });
+
+    act(() => {
+      fireEvent.scroll(scroller);
+    });
+    expect(screen.getByTestId('active-idx')).toHaveTextContent('1');
+
+    fireEvent.click(screen.getByRole('button', { name: 'jump' }));
+    expect(screen.getByTestId('active-idx')).toHaveTextContent('2');
+
+    vi.restoreAllMocks();
   });
 });

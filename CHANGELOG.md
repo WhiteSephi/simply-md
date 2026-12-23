@@ -4,6 +4,10 @@ Alle relevanten Änderungen an diesem Projekt werden in dieser Datei dokumentier
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.7.2] - 2026-12-23
+### Fixed
+- Schwarze und weiße Bildschirm-Aussetzer beim Scrollen unter Windows behoben, indem GPU-Compositing und DirectComposition für WebView2 deaktiviert werden (`--disable-gpu-compositing --disable-direct-composition`).
+
 ## [0.7.1] - 2026-12-14
 ### Changed
 - `src/App.tsx` durch Auslagerung von `useDocumentTabs` (`src/hooks/useDocumentTabs.ts`) und `demoContent` (`src/lib/demoContent.ts`) verschlankt.

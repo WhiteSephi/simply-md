@@ -9,6 +9,8 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 const SELF_WRITE_COOLDOWN: Duration = Duration::from_millis(600);
 const WATCH_DEBOUNCE: Duration = Duration::from_millis(150);
+const WINDOWS_WEBVIEW2_BROWSER_ARGS: &str =
+    "--force-color-profile=srgb --disable-features=CalculateNativeWinOcclusion --disable-gpu-compositing --disable-direct-composition";
 
 struct AppState {
     initial_file: Mutex<Option<String>>,
@@ -265,7 +267,7 @@ pub fn run() {
     if std::env::var_os("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_none() {
         std::env::set_var(
             "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
-            "--force-color-profile=srgb --disable-features=CalculateNativeWinOcclusion",
+            WINDOWS_WEBVIEW2_BROWSER_ARGS,
         );
     }
 
@@ -380,5 +382,15 @@ mod tests {
         assert_eq!(info.version, env!("CARGO_PKG_VERSION"));
         assert!(!info.os.is_empty());
         assert!(!info.arch.is_empty());
+    }
+
+    #[test]
+    fn windows_webview2_browser_args_include_stability_flags() {
+        assert!(WINDOWS_WEBVIEW2_BROWSER_ARGS.contains("--force-color-profile=srgb"));
+        assert!(
+            WINDOWS_WEBVIEW2_BROWSER_ARGS.contains("--disable-features=CalculateNativeWinOcclusion")
+        );
+        assert!(WINDOWS_WEBVIEW2_BROWSER_ARGS.contains("--disable-gpu-compositing"));
+        assert!(WINDOWS_WEBVIEW2_BROWSER_ARGS.contains("--disable-direct-composition"));
     }
 }

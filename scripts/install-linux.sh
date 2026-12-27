@@ -14,6 +14,9 @@ ICON_DIR="$HOME/.local/share/icons/hicolor/128x128/apps"
 ICON_PATH="$ICON_DIR/simply-md.png"
 STATE_DIR="$HOME/.local/share/simply-md"
 VERSION_FILE="$STATE_DIR/version"
+SYSTEMD_USER_DIR="$HOME/.config/systemd/user"
+SERVICE_PATH="$SYSTEMD_USER_DIR/simply-md-update.service"
+TIMER_PATH="$SYSTEMD_USER_DIR/simply-md-update.timer"
 
 MODE="release"
 LOCAL_BIN=""
@@ -21,6 +24,9 @@ CHECK_ONLY=false
 FORCE=false
 SET_DEFAULT_MODE="auto"
 UNINSTALL=false
+NOTIFY=false
+ENABLE_AUTO_UPDATE=false
+DISABLE_AUTO_UPDATE=false
 
 SCRIPT_SOURCE="${BASH_SOURCE[0]}"
 SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_SOURCE")" && pwd)"
@@ -51,10 +57,13 @@ Optionen:
   --check           Prüft nur, ob ein neues GitHub-Release verfügbar ist
                     (Exit-Code: 0 = aktuell, 10 = Update verfügbar)
   --force           Erzwingt die Neuinstallation auch bei gleicher Version
-  --set-default     Setzt simply-md als Standard-App für .md-Dateien
-  --no-default      Ändert die .md-Standardzuordnung nicht
-  --uninstall       Entfernt simply-md, Updater, Desktop-Eintrag, Icon und Status
-  -h, --help        Zeigt diese Hilfe an
+  --set-default          Setzt simply-md als Standard-App für .md-Dateien
+  --no-default           Ändert die .md-Standardzuordnung nicht
+  --notify               Zeigt bei installiertem Update eine Desktop-Benachrichtigung
+  --enable-auto-update   Richtet einen täglichen systemd-Benutzer-Timer für Auto-Updates ein
+  --disable-auto-update  Deaktiviert und entfernt den systemd-Benutzer-Timer
+  --uninstall            Entfernt simply-md, Updater, Auto-Update-Timer, Desktop-Eintrag, Icon und Status
+  -h, --help             Zeigt diese Hilfe an
 EOF
 }
 
@@ -88,6 +97,18 @@ parse_args() {
                 ;;
             --no-default)
                 SET_DEFAULT_MODE="no"
+                shift
+                ;;
+            --notify)
+                NOTIFY=true
+                shift
+                ;;
+            --enable-auto-update)
+                ENABLE_AUTO_UPDATE=true
+                shift
+                ;;
+            --disable-auto-update)
+                DISABLE_AUTO_UPDATE=true
                 shift
                 ;;
             --uninstall)
@@ -124,8 +145,63 @@ refresh_desktop_caches() {
     fi
 }
 
+remove_auto_update_timer() {
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl --user disable --now simply-md-update.timer >/dev/null 2>&1 || true
+    fi
+    rm -f "$SERVICE_PATH" "$TIMER_PATH"
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl --user daemon-reload >/dev/null 2>&1 || true
+    fi
+}
+
+enable_auto_update_timer() {
+    if ! command -v systemctl >/dev/null 2>&1; then
+        echo "Fehler: 'systemctl' wurde nicht gefunden. Auto-Update-Timer konnte nicht eingerichtet werden." >&2
+        exit 1
+    fi
+
+    mkdir -p "$SYSTEMD_USER_DIR"
+
+    cat > "$SERVICE_PATH" <<EOF
+[Unit]
+Description=simply-md Update über GitHub Releases
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/simply-md-update --notify
+EOF
+
+    cat > "$TIMER_PATH" <<EOF
+[Unit]
+Description=Tägliche Update-Prüfung für simply-md
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=1d
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
+    systemctl --user daemon-reload
+    systemctl --user enable --now simply-md-update.timer
+    echo "Auto-Update-Timer aktiviert (prüft täglich sowie 5 Min. nach Systemstart)."
+}
+
+send_update_notification() {
+    local target_version="$1"
+    if [[ "$NOTIFY" == "true" ]] && command -v notify-send >/dev/null 2>&1; then
+        notify-send -a "simply-md" -i simply-md "simply-md aktualisiert" "Version ${target_version} wurde installiert." >/dev/null 2>&1 || true
+    fi
+}
+
 do_uninstall() {
     echo "Entferne simply-md aus dem Benutzerverzeichnis..."
+    remove_auto_update_timer
     rm -f "$BIN_PATH" "$UPDATER_PATH" "$DESKTOP_PATH" "$ICON_PATH"
     rm -rf "$STATE_DIR"
     refresh_desktop_caches
@@ -271,6 +347,7 @@ install_from_binary() {
 
     refresh_desktop_caches
     configure_default_mime "$is_fresh_install"
+    send_update_notification "$target_version"
 
     echo "simply-md (${target_version}) erfolgreich installiert:"
     echo "  Binary:   ${BIN_PATH}"
@@ -285,6 +362,12 @@ main() {
 
     if [[ "$UNINSTALL" == "true" ]]; then
         do_uninstall
+        exit 0
+    fi
+
+    if [[ "$DISABLE_AUTO_UPDATE" == "true" ]]; then
+        remove_auto_update_timer
+        echo "Auto-Update-Timer wurde deaktiviert und entfernt."
         exit 0
     fi
 
@@ -331,9 +414,13 @@ main() {
     fi
 
     if [[ "$FORCE" == "false" && -n "$installed_version" && "$installed_version" == "$LATEST_TAG" && -x "$BIN_PATH" ]]; then
+        install_self_updater
         echo "simply-md ist bereits aktuell (${installed_version}). Nutze --force zum Neuinstallieren."
         if [[ "$SET_DEFAULT_MODE" == "yes" ]]; then
             configure_default_mime "$is_fresh_install"
+        fi
+        if [[ "$ENABLE_AUTO_UPDATE" == "true" ]]; then
+            enable_auto_update_timer
         fi
         exit 0
     fi
@@ -348,6 +435,9 @@ main() {
     curl -fsSL "$DOWNLOAD_URL" -o "$downloaded_bin"
 
     install_from_binary "$downloaded_bin" "$LATEST_TAG" "$is_fresh_install"
+    if [[ "$ENABLE_AUTO_UPDATE" == "true" ]]; then
+        enable_auto_update_timer
+    fi
 }
 
 main "$@"

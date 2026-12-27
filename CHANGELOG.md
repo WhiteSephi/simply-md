@@ -4,6 +4,12 @@ Alle relevanten Änderungen an diesem Projekt werden in dieser Datei dokumentier
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.8.1] - 2026-12-27
+### Fixed
+- Titelleisten-Flackern unter Linux/KDE Wayland behoben, indem `GDK_BACKEND=x11` automatisch bevorzugt wird, sobald XWayland (`DISPLAY`) verfügbar ist und kein explizites `GDK_BACKEND` gesetzt wurde.
+- Unzuverlässiges Öffnen unter Wayland behoben (`showMainWindow()` wird nun auch bei gedrosseltem `requestAnimationFrame` über einen kurzen Fallback-Timer zuverlässig ausgelöst).
+- `file://`-URIs (inkl. URL-kodierter Leerzeichen wie `%20`) werden beim Öffnen über Dateimanager oder Launcher nun zuverlässig aufgelöst.
+
 ## [0.8.0] - 2026-12-27
 ### Added
 - Linux-Installations- und Update-Skript (`scripts/install-linux.sh`) für Arch/CachyOS & andere Distributionen ohne `sudo` und ohne FUSE/AppImage:

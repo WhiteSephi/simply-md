@@ -30,12 +30,46 @@ impl AppState {
     }
 }
 
+fn should_prefer_x11_backend(gdk_backend: Option<&str>, display: Option<&str>) -> bool {
+    gdk_backend.is_none() && display.is_some_and(|d| !d.trim().is_empty())
+}
+
+fn decode_file_uri(arg: &str) -> Option<String> {
+    let rest = arg
+        .strip_prefix("file://localhost")
+        .or_else(|| arg.strip_prefix("file://"))?;
+    let bytes = rest.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let Ok(hex) = std::str::from_utf8(&bytes[i + 1..i + 3]) {
+                if let Ok(val) = u8::from_str_radix(hex, 16) {
+                    decoded.push(val);
+                    i += 3;
+                    continue;
+                }
+            }
+        }
+        decoded.push(bytes[i]);
+        i += 1;
+    }
+
+    String::from_utf8(decoded).ok()
+}
+
 fn resolve_file_from_args(args: &[String], cwd: Option<&str>) -> Option<String> {
     for arg in args.iter().skip(1) {
         if arg.starts_with('-') {
             continue;
         }
-        let mut candidate = PathBuf::from(arg);
+        let decoded_arg = if arg.starts_with("file://") {
+            decode_file_uri(arg)?
+        } else {
+            arg.clone()
+        };
+        let mut candidate = PathBuf::from(&decoded_arg);
         if !candidate.is_absolute() {
             if let Some(base) = cwd {
                 candidate = PathBuf::from(base).join(candidate);
@@ -272,8 +306,15 @@ pub fn run() {
     }
 
     #[cfg(target_os = "linux")]
-    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    {
+        if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+        }
+        let gdk_backend = std::env::var("GDK_BACKEND").ok();
+        let display = std::env::var("DISPLAY").ok();
+        if should_prefer_x11_backend(gdk_backend.as_deref(), display.as_deref()) {
+            std::env::set_var("GDK_BACKEND", "x11");
+        }
     }
 
     let initial_file = resolve_initial_file_from_args();
@@ -392,5 +433,35 @@ mod tests {
         );
         assert!(WINDOWS_WEBVIEW2_BROWSER_ARGS.contains("--disable-gpu-compositing"));
         assert!(WINDOWS_WEBVIEW2_BROWSER_ARGS.contains("--disable-direct-composition"));
+    }
+
+    #[test]
+    fn should_prefer_x11_backend_checks_display_and_override() {
+        assert!(should_prefer_x11_backend(None, Some(":0")));
+        assert!(should_prefer_x11_backend(None, Some(":1")));
+        assert!(!should_prefer_x11_backend(None, None));
+        assert!(!should_prefer_x11_backend(None, Some("")));
+        assert!(!should_prefer_x11_backend(Some("wayland"), Some(":0")));
+        assert!(!should_prefer_x11_backend(Some("x11"), Some(":0")));
+    }
+
+    #[test]
+    fn resolve_file_from_args_handles_file_uri_with_spaces() {
+        let temp_dir = std::env::temp_dir();
+        let file_name = format!("simply md uri test {}.md", std::process::id());
+        let file_path = temp_dir.join(&file_name);
+        fs::write(&file_path, "# URI Test").expect("should create temp markdown file");
+
+        let encoded_name = file_name.replace(' ', "%20");
+        let uri = format!(
+            "file://{}/{}",
+            temp_dir.to_string_lossy().trim_end_matches('/'),
+            encoded_name
+        );
+        let args = vec!["simply-md".to_string(), uri];
+        let resolved = resolve_file_from_args(&args, None);
+        assert!(resolved.is_some());
+
+        let _ = fs::remove_file(&file_path);
     }
 }

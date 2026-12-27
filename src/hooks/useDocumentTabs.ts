@@ -95,10 +95,23 @@ export function useDocumentTabs({ locale, t }: UseDocumentTabsOptions) {
   // Load CLI-passed initial file once on startup before revealing the window.
   useEffect(() => {
     let active = true;
+    let windowShown = false;
+    let revealFallbackTimer: number | undefined;
+
+    const revealWindow = () => {
+      if (!active || windowShown) return;
+      windowShown = true;
+      window.clearTimeout(fallbackTimer);
+      if (revealFallbackTimer !== undefined) {
+        window.clearTimeout(revealFallbackTimer);
+      }
+      void showMainWindow();
+    };
+
     const fallbackTimer = window.setTimeout(() => {
       if (active) {
         setIsInitializing(false);
-        void showMainWindow();
+        revealWindow();
       }
     }, 800);
 
@@ -109,13 +122,11 @@ export function useDocumentTabs({ locale, t }: UseDocumentTabsOptions) {
           await openFileInTab(initialPath);
         }
       } finally {
-        window.clearTimeout(fallbackTimer);
         if (active) {
           setIsInitializing(false);
+          revealFallbackTimer = window.setTimeout(revealWindow, 120);
           requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-              void showMainWindow();
-            });
+            requestAnimationFrame(revealWindow);
           });
         }
       }
@@ -126,6 +137,9 @@ export function useDocumentTabs({ locale, t }: UseDocumentTabsOptions) {
     return () => {
       active = false;
       window.clearTimeout(fallbackTimer);
+      if (revealFallbackTimer !== undefined) {
+        window.clearTimeout(revealFallbackTimer);
+      }
     };
     // Run strictly once on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps

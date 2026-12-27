@@ -24,6 +24,9 @@ export const de = {
     readMode: 'Lese-Modus (Strg+1)',
     wysiwygMode: 'Edit-Modus (Strg+2)',
     splitMode: 'Quelltext & Vorschau (Strg+3)',
+    minimize: 'Minimieren',
+    maximize: 'Maximieren / Wiederherstellen',
+    closeWindow: 'Schließen',
   },
   themeLabels: {
     system: 'System',

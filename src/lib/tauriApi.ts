@@ -20,19 +20,41 @@ export interface AppInfo {
   arch: string;
   install_dir: string;
   can_self_update: boolean;
+  custom_titlebar: boolean;
 }
 
 export async function getAppInfo(): Promise<AppInfo> {
   if (!isTauriRuntime()) {
     return {
-      version: '0.10.0',
+      version: '0.11.0',
       os: 'web',
       arch: 'x86_64',
       install_dir: '',
       can_self_update: false,
+      custom_titlebar: false,
     };
   }
   return invoke<AppInfo>('get_app_info');
+}
+
+export async function windowMinimize(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  return invoke<void>('window_minimize');
+}
+
+export async function windowToggleMaximize(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  return invoke<void>('window_toggle_maximize');
+}
+
+export async function windowClose(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  return invoke<void>('window_close');
+}
+
+export async function windowStartDragging(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  return invoke<void>('window_start_dragging');
 }
 
 export async function runSelfUpdate(): Promise<string> {

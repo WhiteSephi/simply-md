@@ -5,14 +5,24 @@ import {
   FolderOpen,
   Info,
   ListTree,
+  Minus,
   Monitor,
   Moon,
   PenLine,
   Save,
   Search,
+  Square,
   Sun,
+  X,
 } from 'lucide-react';
+import type { MouseEvent } from 'react';
 import { Translations } from '../i18n';
+import {
+  windowClose,
+  windowMinimize,
+  windowStartDragging,
+  windowToggleMaximize,
+} from '../lib/tauriApi';
 import { ThemeMode, ViewMode } from '../types';
 
 interface TopBarProps {
@@ -25,6 +35,7 @@ interface TopBarProps {
   showOutline: boolean;
   showSearch: boolean;
   themeMode: ThemeMode;
+  customTitlebar?: boolean;
   onOpen: () => void;
   onNew: () => void;
   onSave: () => void;
@@ -45,6 +56,7 @@ export function TopBar({
   showOutline,
   showSearch,
   themeMode,
+  customTitlebar = false,
   onOpen,
   onNew,
   onSave,
@@ -56,8 +68,19 @@ export function TopBar({
 }: TopBarProps) {
   const ThemeIcon = themeMode === 'light' ? Sun : themeMode === 'dark' ? Moon : Monitor;
 
+  const handleHeaderMouseDown = (event: MouseEvent<HTMLElement>) => {
+    if (!customTitlebar || event.button !== 0) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('button, input, a, [role="tab"]')) return;
+    if (event.detail === 2) {
+      void windowToggleMaximize();
+    } else {
+      void windowStartDragging();
+    }
+  };
+
   return (
-    <header className="topbar">
+    <header className="topbar" onMouseDown={handleHeaderMouseDown}>
       <div className="topbar-left">
         <button className="icon-btn" onClick={onOpen} title={t.tooltips.open}>
           <FolderOpen size={15} />
@@ -157,6 +180,35 @@ export function TopBar({
         >
           <Info size={15} />
         </button>
+
+        {customTitlebar && (
+          <div className="window-controls">
+            <button
+              className="window-btn"
+              onClick={() => void windowMinimize()}
+              title={t.tooltips.minimize}
+              aria-label={t.tooltips.minimize}
+            >
+              <Minus size={14} />
+            </button>
+            <button
+              className="window-btn"
+              onClick={() => void windowToggleMaximize()}
+              title={t.tooltips.maximize}
+              aria-label={t.tooltips.maximize}
+            >
+              <Square size={11} />
+            </button>
+            <button
+              className="window-btn close"
+              onClick={() => void windowClose()}
+              title={t.tooltips.closeWindow}
+              aria-label={t.tooltips.closeWindow}
+            >
+              <X size={14} />
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

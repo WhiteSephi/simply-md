@@ -220,6 +220,30 @@ fn show_main_window(window: tauri::WebviewWindow) {
     let _ = window.set_focus();
 }
 
+#[tauri::command]
+fn window_minimize(window: tauri::WebviewWindow) {
+    let _ = window.minimize();
+}
+
+#[tauri::command]
+fn window_toggle_maximize(window: tauri::WebviewWindow) {
+    if window.is_maximized().unwrap_or(false) {
+        let _ = window.unmaximize();
+    } else {
+        let _ = window.maximize();
+    }
+}
+
+#[tauri::command]
+fn window_close(window: tauri::WebviewWindow) {
+    let _ = window.close();
+}
+
+#[tauri::command]
+fn window_start_dragging(window: tauri::WebviewWindow) {
+    let _ = window.start_dragging();
+}
+
 #[derive(Serialize)]
 struct AppInfo {
     version: String,
@@ -227,6 +251,7 @@ struct AppInfo {
     arch: String,
     install_dir: String,
     can_self_update: bool,
+    custom_titlebar: bool,
 }
 
 #[cfg(target_os = "linux")]
@@ -258,6 +283,7 @@ fn get_app_info() -> AppInfo {
         arch: std::env::consts::ARCH.to_string(),
         install_dir,
         can_self_update: linux_updater_path().is_some(),
+        custom_titlebar: cfg!(target_os = "linux"),
     }
 }
 
@@ -380,6 +406,14 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState::new(initial_file))
+        .setup(|app| {
+            #[cfg(target_os = "linux")]
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.set_decorations(false);
+            }
+            let _ = app;
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             get_initial_file,
             read_markdown_file,
@@ -387,6 +421,10 @@ pub fn run() {
             watch_file,
             unwatch_file,
             show_main_window,
+            window_minimize,
+            window_toggle_maximize,
+            window_close,
+            window_start_dragging,
             get_app_info,
             run_self_update,
             open_external_url,

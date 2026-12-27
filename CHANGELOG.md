@@ -4,6 +4,13 @@ Alle relevanten Änderungen an diesem Projekt werden in dieser Datei dokumentier
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.11.0] - 2026-12-27
+### Changed
+- Unter Linux wird nun die native KWin/GTK3-Fensterdekoration deaktiviert (`set_decorations(false)`) und durch eine schlanke, in die `TopBar` integrierte Titelleiste (Ziehen, Doppelklick-Maximieren sowie Minimieren/Maximieren/Schließen) ersetzt.
+
+### Fixed
+- Titelleisten-Flackern unter KDE Plasma (Wayland/XWayland) dauerhaft an der Ursache behoben.
+
 ## [0.10.1] - 2026-12-27
 ### Fixed
 - `WEBKIT_DISABLE_COMPOSITING_MODE=1` im Linux-Desktop-Eintrag (`scripts/install-linux.sh`) ergänzt, um verbleibendes WebKitGTK/XWayland-Compositor-Flackern unter KDE Plasma zu vermeiden.

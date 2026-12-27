@@ -15,6 +15,7 @@ import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useTheme } from './hooks/useTheme';
 import { detectInitialLocale, getTranslations } from './i18n';
 import { extractHeadings } from './lib/markdown';
+import { getAppInfo } from './lib/tauriApi';
 
 const OUTLINE_STORAGE_KEY = 'simply-md-outline';
 
@@ -61,9 +62,20 @@ export function App() {
   const [showOutline, setShowOutline] = useState<boolean>(loadInitialOutline);
   const [showSearch, setShowSearch] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
+  const [customTitlebar, setCustomTitlebar] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [totalMatches, setTotalMatches] = useState(0);
   const [activeMatchIndex, setActiveMatchIndex] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    void getAppInfo().then((info) => {
+      if (active) setCustomTitlebar(info.custom_titlebar);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const headings = useMemo(() => extractHeadings(content), [content]);
 
@@ -179,7 +191,7 @@ export function App() {
   }, [fileName, hasDocument, isDirty, t.untitled]);
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${customTitlebar ? ' custom-titlebar' : ''}`}>
       <TopBar
         t={t}
         fileName={fileName}
@@ -190,6 +202,7 @@ export function App() {
         showOutline={showOutline}
         showSearch={showSearch}
         themeMode={themeMode}
+        customTitlebar={customTitlebar}
         onOpen={() => void handleOpen()}
         onNew={handleNew}
         onSave={() => void handleSave()}

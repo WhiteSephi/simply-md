@@ -45,11 +45,12 @@ function formatOsLabel(os: string): string {
 
 export function AboutModal({ t, onClose }: AboutModalProps) {
   const [appInfo, setAppInfo] = useState<AppInfo>({
-    version: '0.10.0',
+    version: '0.11.0',
     os: 'windows',
     arch: 'x86_64',
     install_dir: '',
     can_self_update: false,
+    custom_titlebar: false,
   });
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus>('idle');
   const [latestVersion, setLatestVersion] = useState<string>('');

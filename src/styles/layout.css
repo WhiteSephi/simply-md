@@ -58,6 +58,43 @@ button {
   position: relative;
 }
 
+.app-shell.custom-titlebar {
+  border: 1px solid var(--border-strong);
+}
+
+.window-controls {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+  gap: 2px;
+}
+
+.window-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.window-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.window-btn.close:hover {
+  background: #e5484d;
+  color: #ffffff;
+}
+
 /* Top Bar */
 .topbar {
   height: 46px;

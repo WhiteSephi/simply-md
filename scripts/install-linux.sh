@@ -275,7 +275,7 @@ Type=Application
 Name=simply-md
 GenericName=Markdown Viewer & Editor
 Comment=Schneller, minimalistischer Markdown-Viewer und -Editor
-Exec=env GDK_BACKEND=x11,wayland ${BIN_PATH} %F
+Exec=env GDK_BACKEND=x11,wayland WEBKIT_DISABLE_COMPOSITING_MODE=1 ${BIN_PATH} %F
 Icon=simply-md
 Terminal=false
 Categories=Utility;TextEditor;Office;

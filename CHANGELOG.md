@@ -4,6 +4,12 @@ Alle relevanten Änderungen an diesem Projekt werden in dieser Datei dokumentier
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.10.0] - 2026-12-27
+### Added
+- **In-App-Updateprüfung im „Über simply-md“-Dialog:** Prüft per Klick auf „Nach Updates suchen“ direkt die GitHub-Releases-API (`src/lib/updateCheck.ts`) und zeigt den Status unmittelbar im Dialog an (grüne Meldung „ist auf dem neuesten Stand“ bzw. Hinweis bei neuer Version).
+- Bei verfügbarer neuer Version wird unter Linux (wenn `simply-md-update` installiert ist) direkt ein Button **„Jetzt aktualisieren“** angeboten, der das Update über den neuen Rust-Command `run_self_update` ausführt; zusätzlich steht **„Release öffnen“** bereit.
+- Unit-Tests für `normalizeVersion`, `compareSemver` und `checkForUpdates` in `tests/updateCheck.test.ts` ergänzt.
+
 ## [0.9.1] - 2026-12-27
 ### Fixed
 - Linux-Desktop-Eintrag (`scripts/install-linux.sh`) startet `simply-md` nun direkt mit `env GDK_BACKEND=x11,wayland`, damit das Backend zuverlässig vor der GTK/GDK-Initialisierung greift und das Titelleisten-Flackern unter KDE Wayland auch beim Öffnen aus Dolphin/Startmenü verschwindet.

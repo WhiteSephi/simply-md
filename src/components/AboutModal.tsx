@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Bug,
+  CheckCircle2,
+  Download,
   ExternalLink,
   FolderOpen,
   RefreshCw,
@@ -13,15 +15,25 @@ import {
   getAppInfo,
   openExternalUrl,
   openInstallDir,
+  runSelfUpdate,
 } from '../lib/tauriApi';
+import { checkForUpdates, GITHUB_RELEASES_URL } from '../lib/updateCheck';
 
 interface AboutModalProps {
   t: Translations;
   onClose: () => void;
 }
 
+type UpdateStatus =
+  | 'idle'
+  | 'checking'
+  | 'up-to-date'
+  | 'update-available'
+  | 'installing'
+  | 'installed'
+  | 'error';
+
 const GITHUB_REPO_URL = 'https://github.com/WhiteSephi/simply-md';
-const GITHUB_RELEASES_URL = 'https://github.com/WhiteSephi/simply-md/releases';
 const GITHUB_ISSUES_URL = 'https://github.com/WhiteSephi/simply-md/issues/new';
 
 function formatOsLabel(os: string): string {
@@ -33,11 +45,16 @@ function formatOsLabel(os: string): string {
 
 export function AboutModal({ t, onClose }: AboutModalProps) {
   const [appInfo, setAppInfo] = useState<AppInfo>({
-    version: '0.3.0',
+    version: '0.10.0',
     os: 'windows',
     arch: 'x86_64',
     install_dir: '',
+    can_self_update: false,
   });
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus>('idle');
+  const [latestVersion, setLatestVersion] = useState<string>('');
+  const [releaseUrl, setReleaseUrl] = useState<string>(GITHUB_RELEASES_URL);
+  const [updateError, setUpdateError] = useState<string>('');
 
   useEffect(() => {
     let active = true;
@@ -60,6 +77,33 @@ export function AboutModal({ t, onClose }: AboutModalProps) {
     return () => window.removeEventListener('keydown', handleKey, true);
   }, [onClose]);
 
+  const handleCheckUpdates = useCallback(async () => {
+    setUpdateStatus('checking');
+    setUpdateError('');
+    try {
+      const result = await checkForUpdates(appInfo.version);
+      setLatestVersion(result.latestVersion);
+      setReleaseUrl(result.releaseUrl);
+      setUpdateStatus(result.status);
+    } catch (err) {
+      setUpdateError(err instanceof Error ? err.message : String(err));
+      setUpdateStatus('error');
+    }
+  }, [appInfo.version]);
+
+  const handleInstallUpdate = useCallback(async () => {
+    setUpdateStatus('installing');
+    setUpdateError('');
+    try {
+      await runSelfUpdate();
+      setUpdateStatus('installed');
+    } catch (err) {
+      setUpdateError(err instanceof Error ? err.message : String(err));
+      setUpdateStatus('error');
+    }
+  }, []);
+
+  const isBusy = updateStatus === 'checking' || updateStatus === 'installing';
   const runtimeLabel = `${formatOsLabel(appInfo.os)} (${appInfo.arch}) • Tauri v2 • Rust`;
 
   return (
@@ -135,13 +179,74 @@ export function AboutModal({ t, onClose }: AboutModalProps) {
 
           <fieldset className="about-group">
             <legend>{t.about.sectionUpdate}</legend>
-            <button
-              className="about-action-btn"
-              onClick={() => void openExternalUrl(GITHUB_RELEASES_URL)}
-            >
-              <RefreshCw size={14} />
-              <span>{t.about.checkUpdates}</span>
-            </button>
+            <div className="about-update-actions">
+              <button
+                className="about-action-btn"
+                onClick={() => void handleCheckUpdates()}
+                disabled={isBusy}
+              >
+                <RefreshCw size={14} className={isBusy ? 'spin' : undefined} />
+                <span>
+                  {updateStatus === 'checking'
+                    ? t.about.checkingUpdates
+                    : updateStatus === 'installing'
+                      ? t.about.installingUpdate
+                      : t.about.checkUpdates}
+                </span>
+              </button>
+
+              {updateStatus === 'update-available' && appInfo.can_self_update && (
+                <button
+                  className="about-action-btn primary"
+                  onClick={() => void handleInstallUpdate()}
+                >
+                  <Download size={14} />
+                  <span>{t.about.installUpdate}</span>
+                </button>
+              )}
+
+              {updateStatus === 'update-available' && (
+                <button
+                  className="about-action-btn"
+                  onClick={() => void openExternalUrl(releaseUrl)}
+                >
+                  <ExternalLink size={14} />
+                  <span>{t.about.openRelease}</span>
+                </button>
+              )}
+            </div>
+
+            {updateStatus === 'up-to-date' && (
+              <div className="about-update-status success">
+                <CheckCircle2 size={14} />
+                <span>
+                  simply-md v{appInfo.version} {t.about.upToDate}
+                </span>
+              </div>
+            )}
+
+            {updateStatus === 'update-available' && (
+              <div className="about-update-status info">
+                <span>
+                  {t.about.updateAvailable} v{latestVersion}
+                </span>
+              </div>
+            )}
+
+            {updateStatus === 'installed' && (
+              <div className="about-update-status success">
+                <CheckCircle2 size={14} />
+                <span>{t.about.updateInstalled}</span>
+              </div>
+            )}
+
+            {updateStatus === 'error' && (
+              <div className="about-update-status error">
+                <span>
+                  {t.about.updateError} {updateError}
+                </span>
+              </div>
+            )}
           </fieldset>
 
           <fieldset className="about-group">

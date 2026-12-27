@@ -226,6 +226,23 @@ struct AppInfo {
     os: String,
     arch: String,
     install_dir: String,
+    can_self_update: bool,
+}
+
+#[cfg(target_os = "linux")]
+fn linux_updater_path() -> Option<PathBuf> {
+    let home = std::env::var_os("HOME")?;
+    let path = PathBuf::from(home).join(".local/bin/simply-md-update");
+    if path.is_file() {
+        Some(path)
+    } else {
+        None
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn linux_updater_path() -> Option<PathBuf> {
+    None
 }
 
 #[tauri::command]
@@ -240,6 +257,37 @@ fn get_app_info() -> AppInfo {
         os: std::env::consts::OS.to_string(),
         arch: std::env::consts::ARCH.to_string(),
         install_dir,
+        can_self_update: linux_updater_path().is_some(),
+    }
+}
+
+#[tauri::command]
+fn run_self_update() -> Result<String, String> {
+    #[cfg(target_os = "linux")]
+    {
+        let updater = linux_updater_path()
+            .ok_or_else(|| "Updater script 'simply-md-update' not found.".to_string())?;
+        let output = Command::new(&updater)
+            .output()
+            .map_err(|err| format!("Failed to run updater: {}", err))?;
+
+        let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+
+        if output.status.success() {
+            Ok(stdout)
+        } else if !stderr.is_empty() {
+            Err(stderr)
+        } else if !stdout.is_empty() {
+            Err(stdout)
+        } else {
+            Err(format!("Updater exited with status {}", output.status))
+        }
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    {
+        Err("Self-update is only supported on Linux installations.".to_string())
     }
 }
 
@@ -340,6 +388,7 @@ pub fn run() {
             unwatch_file,
             show_main_window,
             get_app_info,
+            run_self_update,
             open_external_url,
             open_install_dir
         ])

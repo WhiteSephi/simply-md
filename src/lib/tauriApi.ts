@@ -19,18 +19,27 @@ export interface AppInfo {
   os: string;
   arch: string;
   install_dir: string;
+  can_self_update: boolean;
 }
 
 export async function getAppInfo(): Promise<AppInfo> {
   if (!isTauriRuntime()) {
     return {
-      version: '0.3.0',
+      version: '0.10.0',
       os: 'web',
       arch: 'x86_64',
       install_dir: '',
+      can_self_update: false,
     };
   }
   return invoke<AppInfo>('get_app_info');
+}
+
+export async function runSelfUpdate(): Promise<string> {
+  if (!isTauriRuntime()) {
+    throw new Error('Self-update requires the desktop runtime.');
+  }
+  return invoke<string>('run_self_update');
 }
 
 export async function openExternalUrl(url: string): Promise<void> {

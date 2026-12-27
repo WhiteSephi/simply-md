@@ -4,6 +4,11 @@ Alle relevanten Änderungen an diesem Projekt werden in dieser Datei dokumentier
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.9.1] - 2026-12-27
+### Fixed
+- Linux-Desktop-Eintrag (`scripts/install-linux.sh`) startet `simply-md` nun direkt mit `env GDK_BACKEND=x11,wayland`, damit das Backend zuverlässig vor der GTK/GDK-Initialisierung greift und das Titelleisten-Flackern unter KDE Wayland auch beim Öffnen aus Dolphin/Startmenü verschwindet.
+- Ein erneuter Aufruf von `scripts/install-linux.sh` bzw. `simply-md-update` aktualisiert nun auch bei bereits aktueller Version den `.desktop`-Eintrag.
+
 ## [0.9.0] - 2026-12-27
 ### Added
 - Automatischer Hintergrund-Updater für Linux via `systemd --user`-Timer (`--enable-auto-update`, `--disable-auto-update`) in `scripts/install-linux.sh`: prüft täglich sowie 5 Minuten nach Systemstart auf neue GitHub-Releases, aktualisiert automatisch und informiert optional per Desktop-Benachrichtigung (`--notify` via `notify-send`).

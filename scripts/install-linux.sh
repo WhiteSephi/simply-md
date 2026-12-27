@@ -275,7 +275,7 @@ Type=Application
 Name=simply-md
 GenericName=Markdown Viewer & Editor
 Comment=Schneller, minimalistischer Markdown-Viewer und -Editor
-Exec=${BIN_PATH} %F
+Exec=env GDK_BACKEND=x11,wayland ${BIN_PATH} %F
 Icon=simply-md
 Terminal=false
 Categories=Utility;TextEditor;Office;
@@ -415,6 +415,8 @@ main() {
 
     if [[ "$FORCE" == "false" && -n "$installed_version" && "$installed_version" == "$LATEST_TAG" && -x "$BIN_PATH" ]]; then
         install_self_updater
+        write_desktop_entry
+        refresh_desktop_caches
         echo "simply-md ist bereits aktuell (${installed_version}). Nutze --force zum Neuinstallieren."
         if [[ "$SET_DEFAULT_MODE" == "yes" ]]; then
             configure_default_mime "$is_fresh_install"

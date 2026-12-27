@@ -29,9 +29,21 @@ Die fertigen Dateien findest du auf der [**GitHub-Releases-Seite**](https://gith
 - **Als Standard für `.md` festlegen:** Rechtsklick auf eine `.md`-Datei → **Öffnen mit** → **Andere App auswählen** → `simply-md` → **Immer**.
 
 ### 🐧 Linux
-- **Arch Linux / CachyOS:**
+- **Arch Linux / CachyOS (empfohlen – ohne `sudo` & ohne FUSE):**
   - Voraussetzung: `webkit2gtk-4.1` (`sudo pacman -S webkit2gtk-4.1`)
-  - **Direkte Binary (empfohlen ohne FUSE):** `simply-md` herunterladen, ausführbar machen (`chmod +x simply-md`) und starten (`./simply-md`).
+  - **Schnellinstallation inkl. `.md`-Verknüpfung & 1-Befehl-Updater:**
+    ```bash
+    ./scripts/install-linux.sh --set-default
+    ```
+    Installiert `simply-md` nach `~/.local/bin/simply-md`, legt Desktop-Eintrag & Icon im Benutzerverzeichnis an, setzt `simply-md` als Standard-App für `.md`-Dateien und richtet `simply-md-update` ein.
+  - **Einfache Updates & Verwaltung:**
+    ```bash
+    simply-md-update              # Aktualisiert auf das neueste GitHub-Release
+    simply-md-update --check      # Prüft nur, ob ein Update verfügbar ist
+    simply-md-update --local      # Installiert einen lokalen Build (src-tauri/target/release/simply-md)
+    simply-md-update --uninstall  # Entfernt App, Updater, Icon und Desktop-Eintrag
+    ```
+  - **Manuell (direkte Binary):** `simply-md` herunterladen, ausführbar machen (`chmod +x simply-md`) und starten (`./simply-md`).
   - **AppImage:** `simply-md_*.AppImage` herunterladen (benötigt ggf. `fuse2`: `sudo pacman -S fuse2`), `chmod +x simply-md_*.AppImage && ./simply-md_*.AppImage`.
 - **Debian / Ubuntu:**
   ```bash

@@ -4,6 +4,13 @@ Alle relevanten Änderungen an diesem Projekt werden in dieser Datei dokumentier
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.8.0] - 2026-12-27
+### Added
+- Linux-Installations- und Update-Skript (`scripts/install-linux.sh`) für Arch/CachyOS & andere Distributionen ohne `sudo` und ohne FUSE/AppImage:
+  - Lädt und prüft automatisch das neueste GitHub-Release (`simply-md` ELF-Binary) und installiert nach `~/.local/bin/simply-md` samt Icon und `.desktop`-Eintrag.
+  - Setzt auf Wunsch (`--set-default`, bei Erstinstallation automatisch) die `.md`-Dateizuordnung (`text/markdown`, `text/x-markdown`) über `xdg-mime`.
+  - Richtet `simply-md-update` für schnelle 1-Befehl-Updates ein (inkl. `--check`, `--force`, `--local [PFAD]`, `--no-default` und `--uninstall`).
+
 ## [0.7.2] - 2026-12-23
 ### Fixed
 - Schwarze und weiße Bildschirm-Aussetzer beim Scrollen unter Windows behoben, indem GPU-Compositing und DirectComposition für WebView2 deaktiviert werden (`--disable-gpu-compositing --disable-direct-composition`).

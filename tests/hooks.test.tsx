@@ -5,6 +5,7 @@ import { useDocumentTabs } from '../src/hooks/useDocumentTabs';
 import { useFileWatcher } from '../src/hooks/useFileWatcher';
 import { useKeyboardShortcuts } from '../src/hooks/useKeyboardShortcuts';
 import { useTheme } from '../src/hooks/useTheme';
+import { useZoom } from '../src/hooks/useZoom';
 import { de } from '../src/i18n/de';
 import * as tauriApi from '../src/lib/tauriApi';
 
@@ -481,5 +482,55 @@ describe('useDocumentTabs', () => {
     });
     expect(screen.getByTestId('content')).toHaveTextContent('# Changed');
     expect(screen.getByTestId('has-external-change')).toHaveTextContent('true');
+  });
+});
+
+function ZoomHarness() {
+  const { zoom, resetZoom } = useZoom();
+  return (
+    <div>
+      <span data-testid="zoom">{zoom}</span>
+      <button onClick={resetZoom}>reset</button>
+    </div>
+  );
+}
+
+describe('useZoom', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('zooms in and out with Ctrl+wheel and ignores normal wheel events', () => {
+    render(<ZoomHarness />);
+    expect(screen.getByTestId('zoom')).toHaveTextContent('100');
+
+    const normalWheel = new WheelEvent('wheel', { deltaY: -100, cancelable: true });
+    act(() => {
+      window.dispatchEvent(normalWheel);
+    });
+    expect(normalWheel.defaultPrevented).toBe(false);
+    expect(screen.getByTestId('zoom')).toHaveTextContent('100');
+
+    const zoomInWheel = new WheelEvent('wheel', {
+      deltaY: -100,
+      ctrlKey: true,
+      cancelable: true,
+    });
+    act(() => {
+      window.dispatchEvent(zoomInWheel);
+    });
+    expect(zoomInWheel.defaultPrevented).toBe(true);
+    expect(screen.getByTestId('zoom')).toHaveTextContent('110');
+
+    const zoomOutWheel = new WheelEvent('wheel', {
+      deltaY: 100,
+      ctrlKey: true,
+      cancelable: true,
+    });
+    act(() => {
+      window.dispatchEvent(zoomOutWheel);
+    });
+    expect(zoomOutWheel.defaultPrevented).toBe(true);
+    expect(screen.getByTestId('zoom')).toHaveTextContent('100');
   });
 });

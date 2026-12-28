@@ -4,6 +4,10 @@ Alle relevanten Änderungen an diesem Projekt werden in dieser Datei dokumentier
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.13.1] - 2026-12-28
+### Added
+- Zoom per `Strg + Mausrad` zum stufenweisen Vergrößern und Verkleinern der Schriftgröße (unterbindet den Standard-WebView-Zoom).
+
 ## [0.13.0] - 2026-12-28
 ### Added
 - **Lokale Bilder rendern:** Relative und lokale Bildpfade (`![Alt](ordner/bild.png)`) werden in der Lese- und Split-Vorschau über das Tauri-Asset-Protokoll (`assetProtocol`) direkt angezeigt.

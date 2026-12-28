@@ -26,7 +26,7 @@ export interface AppInfo {
 export async function getAppInfo(): Promise<AppInfo> {
   if (!isTauriRuntime()) {
     return {
-      version: '0.13.0',
+      version: '0.13.1',
       os: 'web',
       arch: 'x86_64',
       install_dir: '',

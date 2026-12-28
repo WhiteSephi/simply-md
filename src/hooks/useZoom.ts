@@ -51,5 +51,22 @@ export function useZoom() {
     setZoom(DEFAULT_ZOOM);
   }, []);
 
+  useEffect(() => {
+    const handleWheel = (event: WheelEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.deltaY === 0) {
+        return;
+      }
+      event.preventDefault();
+      if (event.deltaY < 0) {
+        zoomIn();
+      } else {
+        zoomOut();
+      }
+    };
+
+    window.addEventListener('wheel', handleWheel, { passive: false });
+    return () => window.removeEventListener('wheel', handleWheel);
+  }, [zoomIn, zoomOut]);
+
   return { zoom, zoomIn, zoomOut, resetZoom };
 }

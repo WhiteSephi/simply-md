@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Translations } from '../i18n';
 import { getDemoMarkdown } from '../lib/demoContent';
+import { toggleTaskCheckbox } from '../lib/markdownTasks';
 import { getBaseName, normalizePathKey, resolveLinkTarget } from '../lib/pathUtils';
 import {
   getInitialFile,
@@ -39,6 +40,10 @@ export function useDocumentTabs({ locale, t }: UseDocumentTabsOptions) {
   const autoReloadTimerRef = useRef<number | null>(null);
   const [isDragHovering, setIsDragHovering] = useState(false);
   const [isInitializing, setIsInitializing] = useState(true);
+  const [pendingAnchor, setPendingAnchor] = useState<{
+    tabId: string;
+    anchorId: string;
+  } | null>(null);
 
   const showAutoReloadNotice = useCallback(() => {
     if (autoReloadTimerRef.current !== null) {
@@ -76,14 +81,14 @@ export function useDocumentTabs({ locale, t }: UseDocumentTabsOptions) {
   const viewMode: ViewMode = activeTab?.viewMode ?? 'read';
 
   const openFileInTab = useCallback(
-    async (path: string) => {
+    async (path: string): Promise<string | null> => {
       const targetKey = normalizePathKey(path);
       const existing = tabsRef.current.find(
         (tab) => tab.filePath && normalizePathKey(tab.filePath) === targetKey
       );
       if (existing) {
         setActiveTabId(existing.id);
-        return;
+        return existing.id;
       }
 
       try {
@@ -96,19 +101,23 @@ export function useDocumentTabs({ locale, t }: UseDocumentTabsOptions) {
           viewMode: 'read',
           hasExternalChange: false,
         };
+        let resolvedTabId = newTab.id;
         setTabs((prev) => {
           const again = prev.find(
             (tab) => tab.filePath && normalizePathKey(tab.filePath) === targetKey
           );
           if (again) {
+            resolvedTabId = again.id;
             setActiveTabId(again.id);
             return prev;
           }
           setActiveTabId(newTab.id);
           return [...prev, newTab];
         });
+        return resolvedTabId;
       } catch (err) {
         window.alert(`${t.errorPrefix} ${String(err)}`);
+        return null;
       }
     },
     [t.errorPrefix]
@@ -440,12 +449,47 @@ export function useDocumentTabs({ locale, t }: UseDocumentTabsOptions) {
     );
   }, [activeTabId]);
 
+  const clearPendingAnchor = useCallback(() => {
+    setPendingAnchor(null);
+  }, []);
+
+  const handleCloseOtherTabs = useCallback(
+    (keepTabId: string) => {
+      const hasOtherDirty = tabsRef.current.some(
+        (tab) => tab.id !== keepTabId && tab.content !== tab.savedContent
+      );
+      if (hasOtherDirty && !window.confirm(t.confirmDiscard)) {
+        return;
+      }
+      setTabs((prev) => prev.filter((tab) => tab.id === keepTabId));
+      setActiveTabId(keepTabId);
+    },
+    [t.confirmDiscard]
+  );
+
+  const handleToggleTask = useCallback(
+    (checkboxIndex: number) => {
+      if (!activeTabId) return;
+      setTabs((prev) =>
+        prev.map((tab) => {
+          if (tab.id !== activeTabId) return tab;
+          const nextContent = toggleTaskCheckbox(tab.content, checkboxIndex);
+          return nextContent === tab.content ? tab : { ...tab, content: nextContent };
+        })
+      );
+    },
+    [activeTabId]
+  );
+
   const handleOpenLink = useCallback(
     async (rawHref: string) => {
       const target = resolveLinkTarget(activeTab?.filePath ?? null, rawHref);
       try {
         if (target.kind === 'markdown') {
-          await openFileInTab(target.path);
+          const tabId = await openFileInTab(target.path);
+          if (tabId && target.fragment) {
+            setPendingAnchor({ tabId, anchorId: target.fragment });
+          }
         } else if (target.kind === 'file') {
           await openLocalFile(target.path);
         } else if (target.kind === 'external') {
@@ -472,14 +516,18 @@ export function useDocumentTabs({ locale, t }: UseDocumentTabsOptions) {
     autoReloadNotice,
     isDragHovering,
     isInitializing,
+    pendingAnchor,
     setActiveTabId,
+    clearPendingAnchor,
     handleOpen,
     handleNew,
     handleOpenDemo,
     handleSave,
     handleCloseTab,
+    handleCloseOtherTabs,
     handleCycleTab,
     handleContentChange,
+    handleToggleTask,
     handleViewModeChange,
     handleReloadActiveTab,
     handleDismissExternalChange,

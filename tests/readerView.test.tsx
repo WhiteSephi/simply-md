@@ -143,4 +143,49 @@ describe('ReaderView', () => {
       globalThis.CSS.escape = originalEscape;
     }
   });
+
+  it('makes task checkboxes interactive and calls onToggleTask with index', () => {
+    const onToggleTask = vi.fn();
+    render(
+      <ReaderView
+        t={de}
+        markdown={'- [ ] Task one\n- [x] Task two'}
+        searchQuery=""
+        activeMatchIndex={0}
+        onMatchCountChange={vi.fn()}
+        onToggleTask={onToggleTask}
+      />
+    );
+
+    const checkboxes = screen.getAllByRole('checkbox');
+    expect(checkboxes[0]).not.toBeDisabled();
+    fireEvent.click(checkboxes[1]);
+    expect(onToggleTask).toHaveBeenCalledWith(1);
+  });
+
+  it('renders frontmatter metadata card and resolves local image src', () => {
+    const md = [
+      '---',
+      'author: Demo',
+      '---',
+      '',
+      '![Sketch](img/sketch.png)',
+    ].join('\n');
+
+    render(
+      <ReaderView
+        t={de}
+        markdown={md}
+        filePath="C:\\Users\\demo\\docs\\PLAN.md"
+        searchQuery=""
+        activeMatchIndex={0}
+        onMatchCountChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('author')).toBeInTheDocument();
+    expect(screen.getByText('Demo')).toBeInTheDocument();
+    const img = screen.getByRole('img', { name: 'Sketch' });
+    expect(img.getAttribute('src')).toBe('C:\\Users\\demo\\docs\\img\\sketch.png');
+  });
 });

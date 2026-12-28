@@ -20,6 +20,10 @@ vi.mock('../src/lib/tauriApi', () => ({
   saveMarkdownDialog: vi.fn().mockResolvedValue(null),
   readMarkdownFile: vi.fn().mockResolvedValue(''),
   writeMarkdownFile: vi.fn().mockResolvedValue(undefined),
+  openExternalUrl: vi.fn().mockResolvedValue(undefined),
+  openLocalFile: vi.fn().mockResolvedValue(undefined),
+  revealInFileManager: vi.fn().mockResolvedValue(undefined),
+  toLocalAssetUrl: vi.fn((p: string) => p),
 }));
 
 function ThemeHarness() {
@@ -138,6 +142,38 @@ describe('useKeyboardShortcuts', () => {
     expect(f5Event.defaultPrevented).toBe(true);
     expect(ctrlREvent.defaultPrevented).toBe(true);
     expect(onReload).toHaveBeenCalledTimes(2);
+  });
+
+  it('triggers zoom handlers for Ctrl++ / Ctrl+- / Ctrl+0', () => {
+    const onZoomIn = vi.fn();
+    const onZoomOut = vi.fn();
+    const onZoomReset = vi.fn();
+    render(
+      <ShortcutHarness
+        onOpen={vi.fn()}
+        onNew={vi.fn()}
+        onSave={vi.fn()}
+        onCloseTab={vi.fn()}
+        onNextTab={vi.fn()}
+        onPrevTab={vi.fn()}
+        onSearch={vi.fn()}
+        onToggleOutline={vi.fn()}
+        onChangeMode={vi.fn()}
+        onZoomIn={onZoomIn}
+        onZoomOut={onZoomOut}
+        onZoomReset={onZoomReset}
+        onEscape={vi.fn()}
+      />
+    );
+
+    fireEvent.keyDown(window, { key: '+', ctrlKey: true });
+    fireEvent.keyDown(window, { key: '=', ctrlKey: true });
+    fireEvent.keyDown(window, { key: '-', ctrlKey: true });
+    fireEvent.keyDown(window, { key: '0', ctrlKey: true });
+
+    expect(onZoomIn).toHaveBeenCalledTimes(2);
+    expect(onZoomOut).toHaveBeenCalledTimes(1);
+    expect(onZoomReset).toHaveBeenCalledTimes(1);
   });
 });
 

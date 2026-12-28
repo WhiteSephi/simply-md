@@ -2,11 +2,21 @@ import DOMPurify from 'dompurify';
 import hljs from 'highlight.js';
 import { Marked, TokensList } from 'marked';
 import { HeadingItem } from '../types';
+import { extractFrontmatter, FrontmatterEntry } from './frontmatter';
 
 export interface RenderedMarkdown {
   html: string;
   headings: HeadingItem[];
+  frontmatter: FrontmatterEntry[];
 }
+
+const ALERT_LABELS: Record<string, string> = {
+  note: 'Note',
+  tip: 'Tip',
+  important: 'Important',
+  warning: 'Warning',
+  caution: 'Caution',
+};
 
 function slugify(text: string): string {
   return text
@@ -28,6 +38,8 @@ function escapeHtml(value: string): string {
 export function renderMarkdown(markdown: string): RenderedMarkdown {
   const headings: HeadingItem[] = [];
   const slugCounts = new Map<string, number>();
+  const fm = extractFrontmatter(markdown);
+  const bodyMarkdown = fm ? fm.body : markdown;
 
   const marked = new Marked({
     gfm: true,
@@ -54,6 +66,23 @@ export function renderMarkdown(markdown: string): RenderedMarkdown {
 
         return `<h${depth} id="${id}">${innerHtml}</h${depth}>\n`;
       },
+      blockquote({ tokens }) {
+        const bodyHtml = this.parser.parse(tokens);
+        const match = bodyHtml.match(
+          /^<p>\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:<br\s*\/?>|\r?\n|\s+)?([\s\S]*?)<\/p>([\s\S]*)$/i
+        );
+        if (match) {
+          const typeLower = match[1].toLowerCase();
+          const titleLabel = ALERT_LABELS[typeLower] ?? match[1];
+          const firstParagraphBody = match[2].trim();
+          const rest = match[3] ?? '';
+          const contentHtml = firstParagraphBody
+            ? `<p>${firstParagraphBody}</p>${rest}`
+            : rest;
+          return `<div class="markdown-alert markdown-alert-${typeLower}"><p class="markdown-alert-title">${titleLabel}</p>${contentHtml}</div>\n`;
+        }
+        return `<blockquote>\n${bodyHtml}</blockquote>\n`;
+      },
       code({ text, lang }) {
         let highlighted: string;
         if (lang && hljs.getLanguage(lang)) {
@@ -70,8 +99,8 @@ export function renderMarkdown(markdown: string): RenderedMarkdown {
     },
   });
 
-  const tokenList = marked.lexer(markdown);
-  let currentLine = 1;
+  const tokenList = marked.lexer(bodyMarkdown);
+  let currentLine = fm ? 1 + fm.lineOffset : 1;
   const htmlParts: string[] = [];
 
   for (const token of tokenList) {
@@ -106,7 +135,7 @@ export function renderMarkdown(markdown: string): RenderedMarkdown {
     ],
   });
 
-  return { html, headings };
+  return { html, headings, frontmatter: fm?.entries ?? [] };
 }
 
 export function extractHeadings(markdown: string): HeadingItem[] {

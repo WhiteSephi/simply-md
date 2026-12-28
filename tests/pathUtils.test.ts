@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { getBaseName, normalizePathKey, resolveLinkTarget } from '../src/lib/pathUtils';
+import {
+  getBaseName,
+  normalizePathKey,
+  resolveLinkTarget,
+  resolveLocalAssetPath,
+} from '../src/lib/pathUtils';
 
 describe('pathUtils', () => {
   it('extracts basenames for both Windows and Linux paths', () => {
@@ -101,5 +106,22 @@ describe('resolveLinkTarget', () => {
       kind: 'unresolved',
       href: 'docs/notes.md',
     });
+  });
+});
+
+describe('resolveLocalAssetPath', () => {
+  it('resolves relative local image paths against the base file', () => {
+    expect(
+      resolveLocalAssetPath('\\\\?\\C:\\Users\\demo\\docs\\PLAN.md', './img/photo%201.png')
+    ).toBe('C:\\Users\\demo\\docs\\img\\photo 1.png');
+    expect(resolveLocalAssetPath('/home/demo/docs/sub/a.md', '../pic.webp')).toBe(
+      '/home/demo/docs/pic.webp'
+    );
+  });
+
+  it('ignores remote/data URLs and unresolved relative paths without baseFilePath', () => {
+    expect(resolveLocalAssetPath('/home/demo/docs/a.md', 'https://example.com/a.png')).toBeNull();
+    expect(resolveLocalAssetPath('/home/demo/docs/a.md', 'data:image/png;base64,abc')).toBeNull();
+    expect(resolveLocalAssetPath(null, 'img/local.png')).toBeNull();
   });
 });

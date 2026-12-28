@@ -174,3 +174,67 @@ export function resolveLinkTarget(
 
   return { kind: 'file', path: resolvedPath };
 }
+
+export function resolveLocalAssetPath(
+  baseFilePath: string | null,
+  rawSrc: string
+): string | null {
+  const trimmed = rawSrc.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  if (
+    trimmed.startsWith('#') ||
+    /^(https?|data|blob|asset):/i.test(trimmed) ||
+    /^http:\/\/asset\.localhost/i.test(trimmed)
+  ) {
+    return null;
+  }
+
+  let working = trimmed;
+  const hashIndex = working.indexOf('#');
+  if (hashIndex !== -1) {
+    working = working.slice(0, hashIndex);
+  }
+  const queryIndex = working.indexOf('?');
+  if (queryIndex !== -1) {
+    working = working.slice(0, queryIndex);
+  }
+
+  let decodedPath: string;
+  let isFileUri = false;
+  if (/^file:\/\//i.test(working)) {
+    isFileUri = true;
+    const withoutScheme = working.replace(/^file:\/\/(?:localhost)?/i, '');
+    decodedPath = safeDecodeURIComponent(withoutScheme);
+    if (/^\/[a-zA-Z]:[/\\]/.test(decodedPath)) {
+      decodedPath = decodedPath.slice(1);
+    }
+  } else {
+    decodedPath = safeDecodeURIComponent(working);
+  }
+
+  if (!decodedPath) {
+    return null;
+  }
+
+  const cleanedTarget = stripWindowsVerbatimPrefix(decodedPath);
+  const isTargetWindowsAbs =
+    WINDOWS_ABS_RE.test(cleanedTarget) || UNC_PATH_RE.test(cleanedTarget);
+  const isTargetPosixAbs = !isTargetWindowsAbs && cleanedTarget.startsWith('/');
+
+  if (isFileUri || isTargetWindowsAbs || isTargetPosixAbs) {
+    return collapsePath(cleanedTarget, isTargetWindowsAbs);
+  }
+
+  if (!baseFilePath) {
+    return null;
+  }
+
+  const baseDir = getParentDirectory(baseFilePath);
+  const useBackslash =
+    WINDOWS_ABS_RE.test(baseDir) || UNC_PATH_RE.test(baseDir) || baseDir.includes('\\');
+  const joined = baseDir ? `${baseDir}/${cleanedTarget}` : cleanedTarget;
+  return collapsePath(joined, useBackslash);
+}

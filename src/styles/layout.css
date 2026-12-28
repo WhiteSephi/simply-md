@@ -444,3 +444,91 @@ mark.search-hit-active {
   font-weight: 600;
   color: var(--accent);
 }
+
+/* Status Bar */
+.statusbar {
+  height: 28px;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 12px;
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.statusbar-left,
+.statusbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.statusbar-left {
+  flex: 1;
+}
+
+.statusbar-right {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.statusbar-path {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.statusbar-path:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.statusbar-muted {
+  color: var(--text-muted);
+  padding: 0 4px;
+}
+
+.statusbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.statusbar-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.statusbar-zoom {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.statusbar-sep {
+  width: 1px;
+  height: 12px;
+  background: var(--border-strong);
+}

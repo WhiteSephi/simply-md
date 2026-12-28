@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
+import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen, UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { open, save } from '@tauri-apps/plugin-dialog';
@@ -26,7 +26,7 @@ export interface AppInfo {
 export async function getAppInfo(): Promise<AppInfo> {
   if (!isTauriRuntime()) {
     return {
-      version: '0.12.0',
+      version: '0.13.0',
       os: 'web',
       arch: 'x86_64',
       install_dir: '',
@@ -72,11 +72,22 @@ export async function openExternalUrl(url: string): Promise<void> {
   return invoke<void>('open_external_url', { url });
 }
 
+export function toLocalAssetUrl(path: string): string {
+  return isTauriRuntime() ? convertFileSrc(path) : path;
+}
+
 export async function openLocalFile(path: string): Promise<void> {
   if (!isTauriRuntime()) {
     throw new Error('Opening local files requires the desktop runtime.');
   }
   return invoke<void>('open_local_file', { path });
+}
+
+export async function revealInFileManager(path: string): Promise<void> {
+  if (!isTauriRuntime()) {
+    throw new Error('Revealing files requires the desktop runtime.');
+  }
+  return invoke<void>('reveal_in_file_manager', { path });
 }
 
 export async function openInstallDir(): Promise<void> {

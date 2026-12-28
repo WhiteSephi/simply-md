@@ -72,4 +72,49 @@ describe('renderMarkdown', () => {
     expect(html).toContain('href="https://github.com/WhiteSephi/simply-md"');
     expect(html).toContain('>simply-md</a>');
   });
+
+  it('renders all GitHub alert callout types', () => {
+    const md = [
+      '> [!NOTE]',
+      '> Helpful context',
+      '',
+      '> [!TIP] Keep it simple',
+      '',
+      '> [!IMPORTANT]',
+      '> Key detail',
+      '',
+      '> [!WARNING]',
+      '> Watch out',
+      '',
+      '> [!CAUTION]',
+      '> High risk',
+    ].join('\n');
+
+    const { html } = renderMarkdown(md);
+    expect(html).toContain('markdown-alert-note');
+    expect(html).toContain('markdown-alert-tip');
+    expect(html).toContain('markdown-alert-important');
+    expect(html).toContain('markdown-alert-warning');
+    expect(html).toContain('markdown-alert-caution');
+    expect(html).toContain('>Keep it simple</p>');
+  });
+
+  it('extracts YAML frontmatter and preserves body data-source-line offsets', () => {
+    const md = [
+      '---',
+      'title: "Demo Plan"',
+      'tags:',
+      '  - docs',
+      '  - local',
+      '---',
+      '# Heading',
+    ].join('\n');
+
+    const { html, frontmatter } = renderMarkdown(md);
+    expect(frontmatter).toEqual([
+      { key: 'title', value: 'Demo Plan' },
+      { key: 'tags', value: 'docs, local' },
+    ]);
+    expect(html).toContain('<h1 data-source-line="7"');
+  });
 });

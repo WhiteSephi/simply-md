@@ -18,12 +18,16 @@ import { ReaderView } from './ReaderView';
 interface SplitEditorProps {
   t: Translations;
   markdown: string;
+  filePath?: string | null;
   resolvedTheme: 'light' | 'dark';
   searchQuery: string;
   activeMatchIndex: number;
   onMatchCountChange: (count: number) => void;
   onChange: (nextMarkdown: string) => void;
   onOpenLink?: (href: string) => void;
+  onToggleTask?: (checkboxIndex: number) => void;
+  pendingAnchorId?: string | null;
+  onPendingAnchorHandled?: () => void;
 }
 
 interface ScrollAnchor {
@@ -63,12 +67,16 @@ function getPreviewAnchors(previewEl: HTMLElement): ScrollAnchor[] {
 export function SplitEditor({
   t,
   markdown,
+  filePath = null,
   resolvedTheme,
   searchQuery,
   activeMatchIndex,
   onMatchCountChange,
   onChange,
   onOpenLink,
+  onToggleTask,
+  pendingAnchorId = null,
+  onPendingAnchorHandled,
 }: SplitEditorProps) {
   const editorHostRef = useRef<HTMLDivElement>(null);
   const previewScrollRef = useRef<HTMLDivElement>(null);
@@ -372,6 +380,7 @@ export function SplitEditor({
         <ReaderView
           t={t}
           markdown={markdown}
+          filePath={filePath}
           searchQuery={searchQuery}
           activeMatchIndex={activeMatchIndex}
           onMatchCountChange={onMatchCountChange}
@@ -379,6 +388,9 @@ export function SplitEditor({
           activeSourceLine={activeSourceLine}
           onSelectSourceLine={handleSelectSourceLine}
           onOpenLink={onOpenLink}
+          onToggleTask={onToggleTask}
+          pendingAnchorId={pendingAnchorId}
+          onPendingAnchorHandled={onPendingAnchorHandled}
           compact
         />
       </div>

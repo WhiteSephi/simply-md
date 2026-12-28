@@ -4,6 +4,16 @@ Alle relevanten Änderungen an diesem Projekt werden in dieser Datei dokumentier
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.13.0] - 2026-12-28
+### Added
+- **Lokale Bilder rendern:** Relative und lokale Bildpfade (`![Alt](ordner/bild.png)`) werden in der Lese- und Split-Vorschau über das Tauri-Asset-Protokoll (`assetProtocol`) direkt angezeigt.
+- **Interaktive Checkboxen:** Aufgabenlisten (`- [ ]` / `- [x]`) lassen sich jetzt direkt in der Lese- und Split-Vorschau per Klick umschalten.
+- **GitHub Alerts / Callouts:** `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` und `> [!CAUTION]` werden farblich hervorgehoben dargestellt.
+- **Zoom / Schriftgröße:** `Strg++`, `Strg+-` und `Strg+0` skalieren die Leseschrift proportional (75 %–175 %) und werden dauerhaft gespeichert.
+- **Tab-Komfort & dateiübergreifende Anker:** Rechtsklick-Kontextmenü auf Tabs (*Im Explorer anzeigen*, *Pfad kopieren*, *Andere Tabs schließen*, *Tab schließen*) über den neuen Rust-Command `reveal_in_file_manager` sowie direkter Sprung zu `#anker` beim Öffnen verlinkter Markdown-Dateien.
+- **YAML-Frontmatter-Karte:** Führende `---`-Metadatenblöcke werden als kompakte, einklappbare Karte oberhalb des Dokuments angezeigt (mit erhaltenem Zeilen-Sync für Split-View).
+- **Statusleiste:** Dezente Leiste am unteren Rand mit kopierbarem Dateipfad, Ordner-Button, optionaler Zoom-Anzeige sowie Wort-, Zeichen- und Lesezeit-Angabe.
+
 ## [0.12.0] - 2026-12-28
 ### Added
 - Klickbare relative und lokale Markdown-Links (`.md`, `.markdown`, `.mdx`, `.txt`) in der Lese- und Split-Vorschau öffnen die Zieldatei direkt in einem neuen Tab (oder wechseln zum bereits geöffneten Tab).

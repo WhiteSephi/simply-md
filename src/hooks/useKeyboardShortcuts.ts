@@ -12,6 +12,9 @@ interface ShortcutHandlers {
   onToggleOutline: () => void;
   onChangeMode: (mode: ViewMode) => void;
   onReload?: () => void;
+  onZoomIn?: () => void;
+  onZoomOut?: () => void;
+  onZoomReset?: () => void;
   onEscape: () => void;
 }
 
@@ -85,6 +88,20 @@ export function useKeyboardShortcuts(handlers: ShortcutHandlers) {
         case '3':
           event.preventDefault();
           handlers.onChangeMode('split');
+          break;
+        case '+':
+        case '=':
+          event.preventDefault();
+          handlers.onZoomIn?.();
+          break;
+        case '-':
+        case '_':
+          event.preventDefault();
+          handlers.onZoomOut?.();
+          break;
+        case '0':
+          event.preventDefault();
+          handlers.onZoomReset?.();
           break;
       }
     };

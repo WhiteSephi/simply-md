@@ -1,10 +1,13 @@
 import { RefObject, useEffect, useMemo, useRef } from 'react';
 import { Translations } from '../i18n';
 import { renderMarkdown } from '../lib/markdown';
+import { resolveLocalAssetPath } from '../lib/pathUtils';
+import { toLocalAssetUrl } from '../lib/tauriApi';
 
 interface ReaderViewProps {
   t: Translations;
   markdown: string;
+  filePath?: string | null;
   searchQuery: string;
   activeMatchIndex: number;
   onMatchCountChange: (count: number) => void;
@@ -13,6 +16,9 @@ interface ReaderViewProps {
   activeSourceLine?: number | null;
   onSelectSourceLine?: (line: number) => void;
   onOpenLink?: (href: string) => void;
+  onToggleTask?: (checkboxIndex: number) => void;
+  pendingAnchorId?: string | null;
+  onPendingAnchorHandled?: () => void;
 }
 
 function clearHighlights(container: HTMLElement): void {
@@ -98,6 +104,7 @@ function applyHighlights(
 export function ReaderView({
   t,
   markdown,
+  filePath = null,
   searchQuery,
   activeMatchIndex,
   onMatchCountChange,
@@ -106,16 +113,42 @@ export function ReaderView({
   activeSourceLine,
   onSelectSourceLine,
   onOpenLink,
+  onToggleTask,
+  pendingAnchorId = null,
+  onPendingAnchorHandled,
 }: ReaderViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { html } = useMemo(() => renderMarkdown(markdown), [markdown]);
+  const { html, frontmatter } = useMemo(() => renderMarkdown(markdown), [markdown]);
 
-  // Inject copy buttons on code blocks whenever HTML updates.
+  // Inject copy buttons, resolve local image paths, and enable interactive task checkboxes.
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
     container.innerHTML = html;
+
+    const images = container.querySelectorAll<HTMLImageElement>('img[src]');
+    images.forEach((img) => {
+      const rawSrc = img.getAttribute('src') ?? '';
+      const resolved = resolveLocalAssetPath(filePath, rawSrc);
+      if (resolved) {
+        img.src = toLocalAssetUrl(resolved);
+        img.loading = 'lazy';
+      }
+    });
+
+    const checkboxes = container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
+    checkboxes.forEach((checkbox, idx) => {
+      const list = checkbox.closest('ul, ol');
+      if (list) {
+        list.classList.add('contains-task-list');
+      }
+      if (onToggleTask) {
+        checkbox.removeAttribute('disabled');
+        checkbox.dataset.taskIndex = String(idx);
+        checkbox.classList.add('task-checkbox-interactive');
+      }
+    });
 
     const tables = container.querySelectorAll('table');
     tables.forEach((table) => {
@@ -147,7 +180,27 @@ export function ReaderView({
 
       wrapper.appendChild(btn);
     });
-  }, [html, t.codeBlock.copy, t.codeBlock.copied]);
+  }, [html, filePath, onToggleTask, t.codeBlock.copy, t.codeBlock.copied]);
+
+  // Scroll to pending cross-file anchor once rendered.
+  useEffect(() => {
+    if (!pendingAnchorId) return;
+    const frameId = requestAnimationFrame(() => {
+      const container = containerRef.current;
+      const escaped =
+        typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+          ? CSS.escape(pendingAnchorId)
+          : pendingAnchorId;
+      const target =
+        container?.querySelector<HTMLElement>(`[id="${escaped}"]`) ??
+        document.getElementById(pendingAnchorId);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      onPendingAnchorHandled?.();
+    });
+    return () => cancelAnimationFrame(frameId);
+  }, [html, pendingAnchorId, onPendingAnchorHandled]);
 
   // Apply search highlights when query or active index changes.
   useEffect(() => {
@@ -207,6 +260,19 @@ export function ReaderView({
     const clickedEl = event.target as HTMLElement | null;
     if (!clickedEl) return;
 
+    if (
+      onToggleTask &&
+      clickedEl instanceof HTMLInputElement &&
+      clickedEl.type === 'checkbox' &&
+      clickedEl.dataset.taskIndex !== undefined
+    ) {
+      const idx = Number.parseInt(clickedEl.dataset.taskIndex, 10);
+      if (Number.isFinite(idx)) {
+        onToggleTask(idx);
+      }
+      return;
+    }
+
     const anchor = clickedEl.closest<HTMLAnchorElement>('a[href]');
     if (anchor) {
       const rawHref = anchor.getAttribute('href')?.trim() ?? '';
@@ -261,6 +327,22 @@ export function ReaderView({
       ref={scrollRef}
       className={compact ? 'split-pane-preview' : 'reader-scroll'}
     >
+      {frontmatter.length > 0 && (
+        <details
+          className={`frontmatter-card ${compact ? '' : 'reader-container'}`}
+          open
+        >
+          <summary className="frontmatter-summary">{t.frontmatter.title}</summary>
+          <dl className="frontmatter-grid">
+            {frontmatter.map((entry) => (
+              <div key={entry.key} className="frontmatter-row">
+                <dt>{entry.key}</dt>
+                <dd>{entry.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
       <article
         ref={containerRef}
         className={`markdown-body ${compact ? '' : 'reader-container'}`}

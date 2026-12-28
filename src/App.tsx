@@ -5,6 +5,7 @@ import { OutlineSidebar } from './components/OutlineSidebar';
 import { ReaderView } from './components/ReaderView';
 import { SearchBar } from './components/SearchBar';
 import { SplitEditor } from './components/SplitEditor';
+import { StatusBar } from './components/StatusBar';
 import { TabBar } from './components/TabBar';
 import { TopBar } from './components/TopBar';
 import { WelcomeScreen } from './components/WelcomeScreen';
@@ -13,9 +14,10 @@ import { useActiveHeading } from './hooks/useActiveHeading';
 import { useDocumentTabs } from './hooks/useDocumentTabs';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useTheme } from './hooks/useTheme';
+import { useZoom } from './hooks/useZoom';
 import { detectInitialLocale, getTranslations } from './i18n';
 import { extractHeadings } from './lib/markdown';
-import { getAppInfo } from './lib/tauriApi';
+import { getAppInfo, revealInFileManager } from './lib/tauriApi';
 
 const OUTLINE_STORAGE_KEY = 'simply-md-outline';
 
@@ -31,6 +33,7 @@ function loadInitialOutline(): boolean {
 
 export function App() {
   const { themeMode, resolvedTheme, cycleTheme } = useTheme();
+  const { zoom, zoomIn, zoomOut, resetZoom } = useZoom();
   const locale = useMemo(() => detectInitialLocale(), []);
   const t = useMemo(() => getTranslations(locale), [locale]);
 
@@ -46,14 +49,18 @@ export function App() {
     autoReloadNotice,
     isDragHovering,
     isInitializing,
+    pendingAnchor,
     setActiveTabId,
+    clearPendingAnchor,
     handleOpen,
     handleNew,
     handleOpenDemo,
     handleSave,
     handleCloseTab,
+    handleCloseOtherTabs,
     handleCycleTab,
     handleContentChange,
+    handleToggleTask,
     handleViewModeChange,
     handleReloadActiveTab,
     handleDismissExternalChange,
@@ -182,6 +189,9 @@ export function App() {
       }
       void handleReloadActiveTab(true);
     },
+    onZoomIn: zoomIn,
+    onZoomOut: zoomOut,
+    onZoomReset: resetZoom,
     onEscape: () => {
       if (showSearch) {
         setShowSearch(false);
@@ -197,6 +207,20 @@ export function App() {
       document.title = `${isDirty ? '● ' : ''}${fileName ?? t.untitled} — simply-md`;
     }
   }, [fileName, hasDocument, isDirty, t.untitled]);
+
+  const handleRevealPath = useCallback(
+    (path: string) => {
+      void revealInFileManager(path).catch((err) => {
+        window.alert(`${t.errorPrefix} ${String(err)}`);
+      });
+    },
+    [t.errorPrefix]
+  );
+
+  const pendingAnchorId =
+    pendingAnchor && activeTab && pendingAnchor.tabId === activeTab.id
+      ? pendingAnchor.anchorId
+      : null;
 
   return (
     <div className={`app-shell${customTitlebar ? ' custom-titlebar' : ''}`}>
@@ -227,6 +251,8 @@ export function App() {
         activeTabId={activeTabId}
         onSelectTab={setActiveTabId}
         onCloseTab={handleCloseTab}
+        onCloseOtherTabs={handleCloseOtherTabs}
+        onRevealInFileManager={handleRevealPath}
         onNewTab={handleNew}
       />
 
@@ -277,10 +303,14 @@ export function App() {
               <ReaderView
                 t={t}
                 markdown={content}
+                filePath={activeTab.filePath}
                 searchQuery={searchQuery}
                 activeMatchIndex={activeMatchIndex}
                 onMatchCountChange={setTotalMatches}
                 onOpenLink={(href) => void handleOpenLink(href)}
+                onToggleTask={handleToggleTask}
+                pendingAnchorId={pendingAnchorId}
+                onPendingAnchorHandled={clearPendingAnchor}
               />
             )}
 
@@ -298,16 +328,31 @@ export function App() {
                 key={activeTab.id}
                 t={t}
                 markdown={content}
+                filePath={activeTab.filePath}
                 resolvedTheme={resolvedTheme}
                 searchQuery={searchQuery}
                 activeMatchIndex={activeMatchIndex}
                 onMatchCountChange={setTotalMatches}
                 onChange={handleContentChange}
                 onOpenLink={(href) => void handleOpenLink(href)}
+                onToggleTask={handleToggleTask}
+                pendingAnchorId={pendingAnchorId}
+                onPendingAnchorHandled={clearPendingAnchor}
               />
             )}
           </div>
         </main>
+      )}
+
+      {!isInitializing && activeTab && (
+        <StatusBar
+          t={t}
+          filePath={activeTab.filePath}
+          content={content}
+          zoom={zoom}
+          onResetZoom={resetZoom}
+          onRevealInFileManager={handleRevealPath}
+        />
       )}
 
       {isDragHovering && (

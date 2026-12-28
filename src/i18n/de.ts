@@ -94,6 +94,20 @@ export const de = {
   tabs: {
     close: 'Tab schließen (Strg+W)',
     newTab: 'Neuer Tab (Strg+N)',
+    revealInExplorer: 'Im Explorer anzeigen',
+    copyPath: 'Pfad kopieren',
+    closeOthers: 'Andere Tabs schließen',
+  },
+  frontmatter: {
+    title: 'Metadaten',
+  },
+  statusBar: {
+    words: 'Wörter',
+    chars: 'Zeichen',
+    readTime: 'Min. Lesezeit',
+    copiedPath: 'Pfad kopiert',
+    resetZoom: 'Zoom zurücksetzen (Strg+0)',
+    revealFolder: 'Ordner öffnen',
   },
   about: {
     title: 'Über simply-md',

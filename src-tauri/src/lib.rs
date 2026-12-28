@@ -435,6 +435,41 @@ fn open_local_file(path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn reveal_in_file_manager(path: String) -> Result<(), String> {
+    let target = normalize_local_open_path(&path);
+    if !target.exists() {
+        return Err(format!("Path not found: '{}'", path));
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        Command::new("explorer")
+            .arg(format!("/select,{}", target.to_string_lossy()))
+            .spawn()
+            .map_err(|err| format!("Failed to reveal path '{}': {}", path, err))?;
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("open")
+            .args(["-R", &target.to_string_lossy()])
+            .spawn()
+            .map_err(|err| format!("Failed to reveal path '{}': {}", path, err))?;
+    }
+
+    #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
+    {
+        let dir = target.parent().unwrap_or(&target);
+        Command::new("xdg-open")
+            .arg(dir)
+            .spawn()
+            .map_err(|err| format!("Failed to reveal path '{}': {}", path, err))?;
+    }
+
+    Ok(())
+}
+
+#[tauri::command]
 fn open_install_dir() -> Result<(), String> {
     let exe = std::env::current_exe()
         .map_err(|err| format!("Cannot locate executable: {}", err))?;
@@ -521,6 +556,7 @@ pub fn run() {
             run_self_update,
             open_external_url,
             open_local_file,
+            reveal_in_file_manager,
             open_install_dir
         ])
         .run(tauri::generate_context!())
@@ -675,6 +711,14 @@ mod tests {
         let result = open_local_file(missing);
         assert!(result.is_err());
         assert!(result.unwrap_err().contains("File not found"));
+    }
+
+    #[test]
+    fn reveal_in_file_manager_returns_error_for_missing_path() {
+        let missing = "definitely_missing_reveal_path_12345.md".to_string();
+        let result = reveal_in_file_manager(missing);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("Path not found"));
     }
 
     #[test]

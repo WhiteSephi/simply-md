@@ -94,6 +94,20 @@ export const en = {
   tabs: {
     close: 'Close tab (Ctrl+W)',
     newTab: 'New tab (Ctrl+N)',
+    revealInExplorer: 'Reveal in File Manager',
+    copyPath: 'Copy Path',
+    closeOthers: 'Close Other Tabs',
+  },
+  frontmatter: {
+    title: 'Metadata',
+  },
+  statusBar: {
+    words: 'words',
+    chars: 'chars',
+    readTime: 'min read',
+    copiedPath: 'Path copied',
+    resetZoom: 'Reset zoom (Ctrl+0)',
+    revealFolder: 'Reveal in folder',
   },
   about: {
     title: 'About simply-md',

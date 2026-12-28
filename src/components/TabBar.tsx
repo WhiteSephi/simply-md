@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { Translations } from '../i18n';
 import { getBaseName } from '../lib/pathUtils';
@@ -9,7 +10,15 @@ interface TabBarProps {
   activeTabId: string | null;
   onSelectTab: (tabId: string) => void;
   onCloseTab: (tabId: string) => void;
+  onCloseOtherTabs?: (tabId: string) => void;
+  onRevealInFileManager?: (path: string) => void;
   onNewTab: () => void;
+}
+
+interface ContextMenuState {
+  tabId: string;
+  x: number;
+  y: number;
 }
 
 export function TabBar({
@@ -18,11 +27,31 @@ export function TabBar({
   activeTabId,
   onSelectTab,
   onCloseTab,
+  onCloseOtherTabs,
+  onRevealInFileManager,
   onNewTab,
 }: TabBarProps) {
+  const [menu, setMenu] = useState<ContextMenuState | null>(null);
+
+  useEffect(() => {
+    if (!menu) return;
+    const handleDismiss = () => setMenu(null);
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenu(null);
+    };
+    window.addEventListener('click', handleDismiss);
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('click', handleDismiss);
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [menu]);
+
   if (tabs.length === 0) {
     return null;
   }
+
+  const menuTab = menu ? tabs.find((tab) => tab.id === menu.tabId) ?? null : null;
 
   return (
     <div className="tabbar" role="tablist">
@@ -40,6 +69,10 @@ export function TabBar({
               className={`tab-item ${isActive ? 'active' : ''}`}
               title={tab.filePath ?? t.untitled}
               onClick={() => onSelectTab(tab.id)}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                setMenu({ tabId: tab.id, x: event.clientX, y: event.clientY });
+              }}
               onMouseDown={(event) => {
                 if (event.button === 1) {
                   event.preventDefault();
@@ -75,6 +108,68 @@ export function TabBar({
       >
         <Plus size={15} />
       </button>
+
+      {menu && menuTab && (
+        <div
+          className="tab-context-menu"
+          role="menu"
+          style={{ left: menu.x, top: menu.y }}
+          onClick={(event) => event.stopPropagation()}
+        >
+          {menuTab.filePath && onRevealInFileManager && (
+            <button
+              type="button"
+              className="tab-context-item"
+              role="menuitem"
+              onClick={() => {
+                if (menuTab.filePath) onRevealInFileManager(menuTab.filePath);
+                setMenu(null);
+              }}
+            >
+              {t.tabs.revealInExplorer}
+            </button>
+          )}
+          {menuTab.filePath && (
+            <button
+              type="button"
+              className="tab-context-item"
+              role="menuitem"
+              onClick={() => {
+                if (menuTab.filePath) {
+                  void navigator.clipboard.writeText(menuTab.filePath);
+                }
+                setMenu(null);
+              }}
+            >
+              {t.tabs.copyPath}
+            </button>
+          )}
+          {tabs.length > 1 && onCloseOtherTabs && (
+            <button
+              type="button"
+              className="tab-context-item"
+              role="menuitem"
+              onClick={() => {
+                onCloseOtherTabs(menuTab.id);
+                setMenu(null);
+              }}
+            >
+              {t.tabs.closeOthers}
+            </button>
+          )}
+          <button
+            type="button"
+            className="tab-context-item"
+            role="menuitem"
+            onClick={() => {
+              onCloseTab(menuTab.id);
+              setMenu(null);
+            }}
+          >
+            {t.tabs.close}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

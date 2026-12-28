@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { normalizePathKey } from '../lib/pathUtils';
 import { subscribeFileChanged, unwatchFile, watchFile } from '../lib/tauriApi';
 
 interface UseFileWatcherOptions {
@@ -6,6 +7,7 @@ interface UseFileWatcherOptions {
   isDirty: boolean;
   onAutoReload: (path: string) => void;
   onExternalConflict: () => void;
+  onSyncCheck?: (path: string) => void;
 }
 
 export function useFileWatcher({
@@ -13,14 +15,17 @@ export function useFileWatcher({
   isDirty,
   onAutoReload,
   onExternalConflict,
+  onSyncCheck,
 }: UseFileWatcherOptions) {
   const isDirtyRef = useRef(isDirty);
   const onAutoReloadRef = useRef(onAutoReload);
   const onConflictRef = useRef(onExternalConflict);
+  const onSyncCheckRef = useRef(onSyncCheck);
 
   isDirtyRef.current = isDirty;
   onAutoReloadRef.current = onAutoReload;
   onConflictRef.current = onExternalConflict;
+  onSyncCheckRef.current = onSyncCheck;
 
   useEffect(() => {
     if (!filePath) {
@@ -28,14 +33,32 @@ export function useFileWatcher({
       return;
     }
 
+    const expectedKey = normalizePathKey(filePath);
     let cancelled = false;
     let unlisten: (() => void) | undefined;
 
+    const triggerSyncCheck = () => {
+      if (!cancelled) {
+        onSyncCheckRef.current?.(filePath);
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        triggerSyncCheck();
+      }
+    };
+
+    window.addEventListener('focus', triggerSyncCheck);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    // Sync once when switching to this file tab (catches background edits).
+    triggerSyncCheck();
+
     const setup = async () => {
       try {
-        await watchFile(filePath);
-        unlisten = await subscribeFileChanged((changedPath) => {
-          if (cancelled || changedPath !== filePath) {
+        const fn = await subscribeFileChanged((changedPath) => {
+          if (cancelled || normalizePathKey(changedPath) !== expectedKey) {
             return;
           }
           if (isDirtyRef.current) {
@@ -44,6 +67,17 @@ export function useFileWatcher({
             onAutoReloadRef.current(changedPath);
           }
         });
+
+        if (cancelled) {
+          fn();
+          return;
+        }
+        unlisten = fn;
+
+        await watchFile(filePath);
+        if (cancelled) {
+          void unwatchFile();
+        }
       } catch (err) {
         console.error('File watcher setup failed:', err);
       }
@@ -53,6 +87,8 @@ export function useFileWatcher({
 
     return () => {
       cancelled = true;
+      window.removeEventListener('focus', triggerSyncCheck);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (unlisten) {
         unlisten();
       }

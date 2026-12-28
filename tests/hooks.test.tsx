@@ -71,6 +71,7 @@ describe('useKeyboardShortcuts', () => {
       onSearch: vi.fn(),
       onToggleOutline: vi.fn(),
       onChangeMode: vi.fn(),
+      onReload: vi.fn(),
       onEscape: vi.fn(),
     };
 
@@ -82,6 +83,8 @@ describe('useKeyboardShortcuts', () => {
     fireEvent.keyDown(window, { key: 'w', ctrlKey: true });
     fireEvent.keyDown(window, { key: 'f', ctrlKey: true });
     fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
+    fireEvent.keyDown(window, { key: 'r', ctrlKey: true });
+    fireEvent.keyDown(window, { key: 'F5' });
     fireEvent.keyDown(window, { key: '1', ctrlKey: true });
     fireEvent.keyDown(window, { key: '2', ctrlKey: true });
     fireEvent.keyDown(window, { key: '3', ctrlKey: true });
@@ -95,12 +98,46 @@ describe('useKeyboardShortcuts', () => {
     expect(handlers.onCloseTab).toHaveBeenCalledTimes(1);
     expect(handlers.onSearch).toHaveBeenCalledTimes(1);
     expect(handlers.onToggleOutline).toHaveBeenCalledTimes(1);
+    expect(handlers.onReload).toHaveBeenCalledTimes(2);
     expect(handlers.onChangeMode).toHaveBeenNthCalledWith(1, 'read');
     expect(handlers.onChangeMode).toHaveBeenNthCalledWith(2, 'wysiwyg');
     expect(handlers.onChangeMode).toHaveBeenNthCalledWith(3, 'split');
     expect(handlers.onNextTab).toHaveBeenCalledTimes(1);
     expect(handlers.onPrevTab).toHaveBeenCalledTimes(1);
     expect(handlers.onEscape).toHaveBeenCalledTimes(1);
+  });
+
+  it('prevents default browser reload on F5 and Ctrl+R', () => {
+    const onReload = vi.fn();
+    render(
+      <ShortcutHarness
+        onOpen={vi.fn()}
+        onNew={vi.fn()}
+        onSave={vi.fn()}
+        onCloseTab={vi.fn()}
+        onNextTab={vi.fn()}
+        onPrevTab={vi.fn()}
+        onSearch={vi.fn()}
+        onToggleOutline={vi.fn()}
+        onChangeMode={vi.fn()}
+        onReload={onReload}
+        onEscape={vi.fn()}
+      />
+    );
+
+    const f5Event = new KeyboardEvent('keydown', { key: 'F5', cancelable: true });
+    const ctrlREvent = new KeyboardEvent('keydown', {
+      key: 'r',
+      ctrlKey: true,
+      cancelable: true,
+    });
+
+    window.dispatchEvent(f5Event);
+    window.dispatchEvent(ctrlREvent);
+
+    expect(f5Event.defaultPrevented).toBe(true);
+    expect(ctrlREvent.defaultPrevented).toBe(true);
+    expect(onReload).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -161,6 +198,66 @@ describe('useFileWatcher', () => {
       />
     );
     expect(tauriApi.unwatchFile).toHaveBeenCalled();
+  });
+
+  it('triggers onSyncCheck on mount, focus, and visibilitychange', async () => {
+    const onSyncCheck = vi.fn();
+
+    const { unmount } = render(
+      <WatcherHarness
+        filePath="/home/user/doc.md"
+        isDirty={false}
+        onAutoReload={vi.fn()}
+        onExternalConflict={vi.fn()}
+        onSyncCheck={onSyncCheck}
+      />
+    );
+
+    await act(async () => {});
+    expect(onSyncCheck).toHaveBeenCalledTimes(1);
+    expect(onSyncCheck).toHaveBeenLastCalledWith('/home/user/doc.md');
+
+    act(() => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(onSyncCheck).toHaveBeenCalledTimes(2);
+
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      value: 'visible',
+    });
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(onSyncCheck).toHaveBeenCalledTimes(3);
+
+    unmount();
+  });
+
+  it('cleans up listener if unmounted before subscribeFileChanged resolves', async () => {
+    const unlistenSpy = vi.fn();
+    let resolveSubscribe: ((fn: () => void) => void) | undefined;
+    vi.mocked(tauriApi.subscribeFileChanged).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveSubscribe = resolve;
+        })
+    );
+
+    const { unmount } = render(
+      <WatcherHarness
+        filePath="/home/user/doc.md"
+        isDirty={false}
+        onAutoReload={vi.fn()}
+        onExternalConflict={vi.fn()}
+      />
+    );
+
+    unmount();
+    await act(async () => {
+      resolveSubscribe?.(unlistenSpy);
+    });
+    expect(unlistenSpy).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -242,8 +339,12 @@ function DocumentTabsHarness() {
   const {
     tabs,
     activeTabId,
+    activeTab,
+    content,
     isDirty,
+    autoReloadNotice,
     handleNew,
+    handleOpen,
     handleOpenDemo,
     handleCycleTab,
     handleContentChange,
@@ -254,8 +355,14 @@ function DocumentTabsHarness() {
     <div>
       <span data-testid="tab-count">{tabs.length}</span>
       <span data-testid="active-tab">{activeTabId ?? 'none'}</span>
+      <span data-testid="content">{content}</span>
       <span data-testid="is-dirty">{String(isDirty)}</span>
+      <span data-testid="has-external-change">
+        {String(activeTab?.hasExternalChange ?? false)}
+      </span>
+      <span data-testid="auto-reload-notice">{String(autoReloadNotice)}</span>
       <button onClick={handleNew}>new</button>
+      <button onClick={() => void handleOpen()}>open</button>
       <button onClick={handleOpenDemo}>demo</button>
       <button onClick={() => handleCycleTab(1)}>next</button>
       <button onClick={() => handleContentChange('# Changed')}>edit</button>
@@ -294,5 +401,49 @@ describe('useDocumentTabs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'close' }));
     expect(screen.getByTestId('tab-count')).toHaveTextContent('1');
     vi.restoreAllMocks();
+  });
+
+  it('auto-reloads changed disk content when clean, ignores unchanged content, and flags conflict when dirty', async () => {
+    let listener: ((path: string) => void) | undefined;
+    vi.mocked(tauriApi.subscribeFileChanged).mockImplementation(async (cb) => {
+      listener = cb;
+      return () => {};
+    });
+    vi.mocked(tauriApi.openMarkdownDialog).mockResolvedValue('C:\\docs\\notes.md');
+    vi.mocked(tauriApi.readMarkdownFile).mockResolvedValue('# Initial');
+
+    render(<DocumentTabsHarness />);
+    await act(async () => {});
+
+    fireEvent.click(screen.getByRole('button', { name: 'open' }));
+    await act(async () => {});
+
+    expect(screen.getByTestId('content')).toHaveTextContent('# Initial');
+    expect(screen.getByTestId('auto-reload-notice')).toHaveTextContent('false');
+
+    // Unchanged content should not trigger auto-reload notice.
+    vi.mocked(tauriApi.readMarkdownFile).mockResolvedValue('# Initial');
+    await act(async () => {
+      listener?.('C:\\docs\\notes.md');
+    });
+    expect(screen.getByTestId('auto-reload-notice')).toHaveTextContent('false');
+
+    // Changed content on a clean tab should auto-reload and show notice.
+    vi.mocked(tauriApi.readMarkdownFile).mockResolvedValue('# Updated externally');
+    await act(async () => {
+      listener?.('c:/docs/notes.md');
+    });
+    expect(screen.getByTestId('content')).toHaveTextContent('# Updated externally');
+    expect(screen.getByTestId('auto-reload-notice')).toHaveTextContent('true');
+
+    // Changed content on a dirty tab should flag conflict instead of overwriting.
+    fireEvent.click(screen.getByRole('button', { name: 'edit' }));
+    expect(screen.getByTestId('is-dirty')).toHaveTextContent('true');
+    vi.mocked(tauriApi.readMarkdownFile).mockResolvedValue('# Updated again');
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(screen.getByTestId('content')).toHaveTextContent('# Changed');
+    expect(screen.getByTestId('has-external-change')).toHaveTextContent('true');
   });
 });

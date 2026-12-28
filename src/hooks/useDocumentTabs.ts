@@ -34,8 +34,28 @@ export function useDocumentTabs({ locale, t }: UseDocumentTabsOptions) {
   tabsRef.current = tabs;
 
   const [autoReloadNotice, setAutoReloadNotice] = useState(false);
+  const autoReloadTimerRef = useRef<number | null>(null);
   const [isDragHovering, setIsDragHovering] = useState(false);
   const [isInitializing, setIsInitializing] = useState(true);
+
+  const showAutoReloadNotice = useCallback(() => {
+    if (autoReloadTimerRef.current !== null) {
+      window.clearTimeout(autoReloadTimerRef.current);
+    }
+    setAutoReloadNotice(true);
+    autoReloadTimerRef.current = window.setTimeout(() => {
+      setAutoReloadNotice(false);
+      autoReloadTimerRef.current = null;
+    }, 2200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (autoReloadTimerRef.current !== null) {
+        window.clearTimeout(autoReloadTimerRef.current);
+      }
+    };
+  }, []);
 
   const activeTab = useMemo(
     () => tabs.find((tab) => tab.id === activeTabId) ?? null,
@@ -180,28 +200,62 @@ export function useDocumentTabs({ locale, t }: UseDocumentTabsOptions) {
     };
   }, [openFileInTab]);
 
-  const handleAutoReload = useCallback(async (changedPath: string) => {
-    try {
-      const updated = await readMarkdownFile(changedPath);
-      const changedKey = normalizePathKey(changedPath);
-      setTabs((prev) =>
-        prev.map((tab) =>
-          tab.filePath && normalizePathKey(tab.filePath) === changedKey
-            ? {
-                ...tab,
-                content: updated,
-                savedContent: updated,
-                hasExternalChange: false,
-              }
-            : tab
-        )
+  const syncTabWithDisk = useCallback(
+    async (targetPath: string) => {
+      const targetKey = normalizePathKey(targetPath);
+      const targetTab = tabsRef.current.find(
+        (tab) => tab.filePath && normalizePathKey(tab.filePath) === targetKey
       );
-      setAutoReloadNotice(true);
-      setTimeout(() => setAutoReloadNotice(false), 2200);
-    } catch (err) {
-      console.error('Auto-reload failed:', err);
-    }
-  }, []);
+      if (!targetTab) return;
+
+      try {
+        const updated = await readMarkdownFile(targetPath);
+        const current = tabsRef.current.find(
+          (tab) => tab.filePath && normalizePathKey(tab.filePath) === targetKey
+        );
+        if (!current || updated === current.savedContent) {
+          return;
+        }
+
+        const currentDirty = current.content !== current.savedContent;
+        if (currentDirty) {
+          if (current.hasExternalChange) {
+            return;
+          }
+          setTabs((prev) =>
+            prev.map((tab) =>
+              tab.id === current.id ? { ...tab, hasExternalChange: true } : tab
+            )
+          );
+          return;
+        }
+
+        setTabs((prev) =>
+          prev.map((tab) =>
+            tab.id === current.id && tab.content === tab.savedContent && updated !== tab.savedContent
+              ? {
+                  ...tab,
+                  content: updated,
+                  savedContent: updated,
+                  hasExternalChange: false,
+                }
+              : tab
+          )
+        );
+        showAutoReloadNotice();
+      } catch (err) {
+        console.error('Disk sync check failed:', err);
+      }
+    },
+    [showAutoReloadNotice]
+  );
+
+  const handleAutoReload = useCallback(
+    async (changedPath: string) => {
+      await syncTabWithDisk(changedPath);
+    },
+    [syncTabWithDisk]
+  );
 
   const handleExternalConflict = useCallback(() => {
     if (!activeTabId) return;
@@ -217,6 +271,7 @@ export function useDocumentTabs({ locale, t }: UseDocumentTabsOptions) {
     isDirty,
     onAutoReload: handleAutoReload,
     onExternalConflict: handleExternalConflict,
+    onSyncCheck: syncTabWithDisk,
   });
 
   const handleOpen = useCallback(async () => {
@@ -346,27 +401,33 @@ export function useDocumentTabs({ locale, t }: UseDocumentTabsOptions) {
     [activeTabId]
   );
 
-  const handleReloadActiveTab = useCallback(async () => {
-    if (!activeTab || !activeTab.filePath) return;
-    try {
-      const text = await readMarkdownFile(activeTab.filePath);
-      const targetId = activeTab.id;
-      setTabs((prev) =>
-        prev.map((tab) =>
-          tab.id === targetId
-            ? {
-                ...tab,
-                content: text,
-                savedContent: text,
-                hasExternalChange: false,
-              }
-            : tab
-        )
-      );
-    } catch (err) {
-      window.alert(`${t.errorPrefix} ${String(err)}`);
-    }
-  }, [activeTab, t.errorPrefix]);
+  const handleReloadActiveTab = useCallback(
+    async (showNotice = false) => {
+      if (!activeTab || !activeTab.filePath) return;
+      try {
+        const text = await readMarkdownFile(activeTab.filePath);
+        const targetId = activeTab.id;
+        setTabs((prev) =>
+          prev.map((tab) =>
+            tab.id === targetId
+              ? {
+                  ...tab,
+                  content: text,
+                  savedContent: text,
+                  hasExternalChange: false,
+                }
+              : tab
+          )
+        );
+        if (showNotice) {
+          showAutoReloadNotice();
+        }
+      } catch (err) {
+        window.alert(`${t.errorPrefix} ${String(err)}`);
+      }
+    },
+    [activeTab, showAutoReloadNotice, t.errorPrefix]
+  );
 
   const handleDismissExternalChange = useCallback(() => {
     if (!activeTabId) return;

@@ -1,14 +1,16 @@
 use notify::{Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::Serialize;
+use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 const SELF_WRITE_COOLDOWN: Duration = Duration::from_millis(600);
-const WATCH_DEBOUNCE: Duration = Duration::from_millis(150);
+const WATCH_DEBOUNCE: Duration = Duration::from_millis(180);
 const WINDOWS_WEBVIEW2_BROWSER_ARGS: &str =
     "--force-color-profile=srgb --disable-features=CalculateNativeWinOcclusion --disable-gpu-compositing --disable-direct-composition";
 
@@ -17,6 +19,7 @@ struct AppState {
     watcher: Mutex<Option<RecommendedWatcher>>,
     watched_path: Mutex<Option<PathBuf>>,
     last_self_write: Arc<Mutex<Option<Instant>>>,
+    watch_session: Arc<AtomicU64>,
 }
 
 impl AppState {
@@ -26,6 +29,7 @@ impl AppState {
             watcher: Mutex::new(None),
             watched_path: Mutex::new(None),
             last_self_write: Arc::new(Mutex::new(None)),
+            watch_session: Arc::new(AtomicU64::new(0)),
         }
     }
 }
@@ -118,6 +122,17 @@ fn write_markdown_file(
     Ok(())
 }
 
+fn file_names_match(a: &OsStr, b: &OsStr) -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase()
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        a == b
+    }
+}
+
 fn is_relevant_event(event: &Event, target: &Path) -> bool {
     let kind_ok = matches!(
         event.kind,
@@ -133,7 +148,7 @@ fn is_relevant_event(event: &Event, target: &Path) -> bool {
             return true;
         }
         match (p.file_name(), target_name) {
-            (Some(a), Some(b)) => a == b,
+            (Some(a), Some(b)) => file_names_match(a, b),
             _ => false,
         }
     })
@@ -149,6 +164,7 @@ fn watch_file(path: String, app: AppHandle, state: State<AppState>) -> Result<()
         .to_path_buf();
 
     // Stop any previous watcher before creating a new one.
+    let current_session = state.watch_session.fetch_add(1, Ordering::SeqCst) + 1;
     if let Ok(mut watcher_guard) = state.watcher.lock() {
         *watcher_guard = None;
     }
@@ -158,7 +174,8 @@ fn watch_file(path: String, app: AppHandle, state: State<AppState>) -> Result<()
     }
 
     let last_self_write = Arc::clone(&state.last_self_write);
-    let last_emit = Arc::new(Mutex::new(None::<Instant>));
+    let watch_session = Arc::clone(&state.watch_session);
+    let event_seq = Arc::new(AtomicU64::new(0));
     let target_for_cb = target_path.clone();
     let path_str = path.clone();
 
@@ -178,16 +195,31 @@ fn watch_file(path: String, app: AppHandle, state: State<AppState>) -> Result<()
                 }
             }
 
-            if let Ok(mut emit_guard) = last_emit.lock() {
-                if let Some(prev) = *emit_guard {
-                    if now.duration_since(prev) < WATCH_DEBOUNCE {
-                        return;
+            // Trailing-edge debounce: wait briefly so multi-step saves finish before notifying.
+            let seq = event_seq.fetch_add(1, Ordering::SeqCst) + 1;
+            let event_seq_clone = Arc::clone(&event_seq);
+            let watch_session_clone = Arc::clone(&watch_session);
+            let last_self_write_clone = Arc::clone(&last_self_write);
+            let app_emit = app.clone();
+            let path_emit = path_str.clone();
+
+            std::thread::spawn(move || {
+                std::thread::sleep(WATCH_DEBOUNCE);
+                if event_seq_clone.load(Ordering::SeqCst) != seq {
+                    return;
+                }
+                if watch_session_clone.load(Ordering::SeqCst) != current_session {
+                    return;
+                }
+                if let Ok(self_write) = last_self_write_clone.lock() {
+                    if let Some(ts) = *self_write {
+                        if Instant::now().duration_since(ts) < SELF_WRITE_COOLDOWN {
+                            return;
+                        }
                     }
                 }
-                *emit_guard = Some(now);
-            }
-
-            let _ = app.emit("file-changed", &path_str);
+                let _ = app_emit.emit("file-changed", &path_emit);
+            });
         },
         Config::default(),
     )
@@ -206,6 +238,7 @@ fn watch_file(path: String, app: AppHandle, state: State<AppState>) -> Result<()
 
 #[tauri::command]
 fn unwatch_file(state: State<AppState>) {
+    state.watch_session.fetch_add(1, Ordering::SeqCst);
     if let Ok(mut watcher_guard) = state.watcher.lock() {
         *watcher_guard = None;
     }
@@ -495,6 +528,30 @@ mod tests {
             attrs: Default::default(),
         };
         assert!(!is_relevant_event(&remove_event, &target));
+
+        let rename_to_match = Event {
+            kind: EventKind::Modify(ModifyKind::Name(notify::event::RenameMode::To)),
+            paths: vec![PathBuf::from("C:/docs/notes.md")],
+            attrs: Default::default(),
+        };
+        assert!(is_relevant_event(&rename_to_match, &target));
+    }
+
+    #[test]
+    fn file_names_match_respects_platform_case_sensitivity() {
+        assert!(file_names_match(
+            OsStr::new("notes.md"),
+            OsStr::new("notes.md")
+        ));
+        assert!(!file_names_match(
+            OsStr::new("notes.md"),
+            OsStr::new("other.md")
+        ));
+        #[cfg(target_os = "windows")]
+        assert!(file_names_match(
+            OsStr::new("Notes.MD"),
+            OsStr::new("notes.md")
+        ));
     }
 
     #[test]

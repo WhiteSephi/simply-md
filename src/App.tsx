@@ -174,6 +174,13 @@ export function App() {
     onChangeMode: (mode) => {
       if (hasDocument) handleViewModeChange(mode);
     },
+    onReload: () => {
+      if (!activeTab?.filePath) return;
+      if (isDirty && !window.confirm(t.confirmDiscard)) {
+        return;
+      }
+      void handleReloadActiveTab(true);
+    },
     onEscape: () => {
       if (showSearch) {
         setShowSearch(false);

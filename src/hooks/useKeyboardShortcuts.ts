@@ -11,6 +11,7 @@ interface ShortcutHandlers {
   onSearch: () => void;
   onToggleOutline: () => void;
   onChangeMode: (mode: ViewMode) => void;
+  onReload?: () => void;
   onEscape: () => void;
 }
 
@@ -21,6 +22,12 @@ export function useKeyboardShortcuts(handlers: ShortcutHandlers) {
 
       if (event.key === 'Escape') {
         handlers.onEscape();
+        return;
+      }
+
+      if (event.key === 'F5' && !mod && !event.altKey && !event.shiftKey) {
+        event.preventDefault();
+        handlers.onReload?.();
         return;
       }
 
@@ -62,6 +69,10 @@ export function useKeyboardShortcuts(handlers: ShortcutHandlers) {
         case 'b':
           event.preventDefault();
           handlers.onToggleOutline();
+          break;
+        case 'r':
+          event.preventDefault();
+          handlers.onReload?.();
           break;
         case '1':
           event.preventDefault();

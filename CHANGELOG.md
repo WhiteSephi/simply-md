@@ -4,6 +4,17 @@ Alle relevanten Änderungen an diesem Projekt werden in dieser Datei dokumentier
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.11.1] - 2026-12-28
+### Added
+- Manueller Reload-Shortcut (`F5` / `Strg+R`) zum direkten Neu-Einlesen der aktiven Datei (mit Bestätigungsabfrage bei ungespeicherten Änderungen).
+- Automatischer Datei-Abgleich beim Fensterfokus (`focus` / `visibilitychange`) sowie beim Wechseln zwischen Tabs, um auch Änderungen an Hintergrund-Tabs oder verpasste Watcher-Events zuverlässig zu erkennen.
+
+### Fixed
+- Rust-Dateisystem-Watcher auf echtes Trailing-Edge-Debouncing (`180 ms`) umgestellt, damit mehrstufige Schreibvorgänge externer Editoren, Git oder CLI-Tools nicht mehr verschluckt werden.
+- Case-insensitiver Dateinamenvergleich im Windows-Watcher ergänzt (`file_names_match`) sowie Pfadnormalisierung im Frontend-Listener eingesetzt.
+- Race-Condition beim schnellen Tab-Wechsel in `useFileWatcher` behoben (`subscribeFileChanged` wird nun vor `watchFile` registriert und bei frühem Cleanup sofort bereinigt).
+- Unveränderte Datei-Metadaten-Events lösen keinen unnötigen „Datei aktualisiert“-Hinweis mehr aus; der Notice-Timer wird sauber zurückgesetzt.
+
 ## [0.11.0] - 2026-12-27
 ### Changed
 - Unter Linux wird nun die native KWin/GTK3-Fensterdekoration deaktiviert (`set_decorations(false)`) und durch eine schlanke, in die `TopBar` integrierte Titelleiste (Ziehen, Doppelklick-Maximieren sowie Minimieren/Maximieren/Schließen) ersetzt.

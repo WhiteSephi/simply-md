@@ -90,6 +90,7 @@ export const de = {
   },
   confirmDiscard: 'Es gibt ungespeicherte Änderungen. Trotzdem fortfahren?',
   errorPrefix: 'Fehler:',
+  linkResolveError: 'Relativer Link kann ohne gespeicherte Datei nicht aufgelöst werden.',
   tabs: {
     close: 'Tab schließen (Strg+W)',
     newTab: 'Neuer Tab (Strg+N)',

@@ -57,6 +57,7 @@ export function App() {
     handleViewModeChange,
     handleReloadActiveTab,
     handleDismissExternalChange,
+    handleOpenLink,
   } = useDocumentTabs({ locale, t });
 
   const [showOutline, setShowOutline] = useState<boolean>(loadInitialOutline);
@@ -279,6 +280,7 @@ export function App() {
                 searchQuery={searchQuery}
                 activeMatchIndex={activeMatchIndex}
                 onMatchCountChange={setTotalMatches}
+                onOpenLink={(href) => void handleOpenLink(href)}
               />
             )}
 
@@ -301,6 +303,7 @@ export function App() {
                 activeMatchIndex={activeMatchIndex}
                 onMatchCountChange={setTotalMatches}
                 onChange={handleContentChange}
+                onOpenLink={(href) => void handleOpenLink(href)}
               />
             )}
           </div>

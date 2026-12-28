@@ -90,6 +90,7 @@ export const en = {
   },
   confirmDiscard: 'You have unsaved changes. Continue anyway?',
   errorPrefix: 'Error:',
+  linkResolveError: 'Cannot resolve relative link without a saved file.',
   tabs: {
     close: 'Close tab (Ctrl+W)',
     newTab: 'New tab (Ctrl+N)',

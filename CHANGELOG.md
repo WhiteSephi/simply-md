@@ -4,6 +4,14 @@ Alle relevanten Änderungen an diesem Projekt werden in dieser Datei dokumentier
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.12.0] - 2026-12-28
+### Added
+- Klickbare relative und lokale Markdown-Links (`.md`, `.markdown`, `.mdx`, `.txt`) in der Lese- und Split-Vorschau öffnen die Zieldatei direkt in einem neuen Tab (oder wechseln zum bereits geöffneten Tab).
+- Lokale Links auf andere Dateitypen (z. B. Bilder, HTML, PDF) werden über die Standard-App des Systems geöffnet (`open_local_file`); interne `#`-Anker scrollen sanft zur jeweiligen Überschrift und `https://`-Links öffnen im Systembrowser.
+
+### Fixed
+- Klicks auf Links in der Vorschau lösen keine WebView-Navigation bzw. kein ungewolltes Zurückscrollen nach oben mehr aus; Windows-`\\?\`-Pfade werden bei der Tab-Deduplizierung und Link-Auflösung konsistent normalisiert.
+
 ## [0.11.1] - 2026-12-28
 ### Added
 - Manueller Reload-Shortcut (`F5` / `Strg+R`) zum direkten Neu-Einlesen der aktiven Datei (mit Bestätigungsabfrage bei ungespeicherten Änderungen).

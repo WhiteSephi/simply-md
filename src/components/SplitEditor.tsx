@@ -23,6 +23,7 @@ interface SplitEditorProps {
   activeMatchIndex: number;
   onMatchCountChange: (count: number) => void;
   onChange: (nextMarkdown: string) => void;
+  onOpenLink?: (href: string) => void;
 }
 
 interface ScrollAnchor {
@@ -67,6 +68,7 @@ export function SplitEditor({
   activeMatchIndex,
   onMatchCountChange,
   onChange,
+  onOpenLink,
 }: SplitEditorProps) {
   const editorHostRef = useRef<HTMLDivElement>(null);
   const previewScrollRef = useRef<HTMLDivElement>(null);
@@ -376,6 +378,7 @@ export function SplitEditor({
           scrollRef={previewScrollRef}
           activeSourceLine={activeSourceLine}
           onSelectSourceLine={handleSelectSourceLine}
+          onOpenLink={onOpenLink}
           compact
         />
       </div>

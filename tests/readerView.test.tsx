@@ -85,4 +85,62 @@ describe('ReaderView', () => {
     fireEvent.click(link);
     expect(onSelectSourceLine).not.toHaveBeenCalled();
   });
+
+  it('prevents default navigation and calls onOpenLink for relative markdown links', () => {
+    const onOpenLink = vi.fn();
+    render(
+      <ReaderView
+        t={de}
+        markdown="See [details](docs/sub.md) for more."
+        searchQuery=""
+        activeMatchIndex={0}
+        onMatchCountChange={vi.fn()}
+        onOpenLink={onOpenLink}
+      />
+    );
+
+    const link = screen.getByRole('link', { name: 'details' });
+    const notPrevented = fireEvent.click(link);
+    expect(notPrevented).toBe(false);
+    expect(onOpenLink).toHaveBeenCalledWith('docs/sub.md');
+  });
+
+  it('smooth-scrolls to heading for anchor links without calling onOpenLink', () => {
+    const onOpenLink = vi.fn();
+    const originalEscape = globalThis.CSS?.escape;
+    if (!globalThis.CSS) {
+      Object.defineProperty(globalThis, 'CSS', {
+        value: { escape: (value: string) => value },
+        configurable: true,
+      });
+    } else if (!globalThis.CSS.escape) {
+      globalThis.CSS.escape = (value: string) => value;
+    }
+
+    const md = ['# Target Section', '', 'Jump to [target](#target-section).'].join('\n');
+    render(
+      <ReaderView
+        t={de}
+        markdown={md}
+        searchQuery=""
+        activeMatchIndex={0}
+        onMatchCountChange={vi.fn()}
+        onOpenLink={onOpenLink}
+      />
+    );
+
+    const heading = screen.getByRole('heading', { name: 'Target Section' });
+    const scrollIntoView = vi.fn();
+    heading.scrollIntoView = scrollIntoView;
+
+    const anchor = screen.getByRole('link', { name: 'target' });
+    const notPrevented = fireEvent.click(anchor);
+    expect(notPrevented).toBe(false);
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(onOpenLink).not.toHaveBeenCalled();
+
+    if (originalEscape && globalThis.CSS) {
+      globalThis.CSS.escape = originalEscape;
+    }
+  });
 });

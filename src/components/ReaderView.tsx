@@ -12,6 +12,7 @@ interface ReaderViewProps {
   scrollRef?: RefObject<HTMLDivElement | null>;
   activeSourceLine?: number | null;
   onSelectSourceLine?: (line: number) => void;
+  onOpenLink?: (href: string) => void;
 }
 
 function clearHighlights(container: HTMLElement): void {
@@ -104,6 +105,7 @@ export function ReaderView({
   scrollRef,
   activeSourceLine,
   onSelectSourceLine,
+  onOpenLink,
 }: ReaderViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const { html } = useMemo(() => renderMarkdown(markdown), [markdown]);
@@ -202,13 +204,48 @@ export function ReaderView({
   }, [html, activeSourceLine, scrollRef]);
 
   const handleArticleClick = (event: React.MouseEvent<HTMLElement>) => {
+    const clickedEl = event.target as HTMLElement | null;
+    if (!clickedEl) return;
+
+    const anchor = clickedEl.closest<HTMLAnchorElement>('a[href]');
+    if (anchor) {
+      const rawHref = anchor.getAttribute('href')?.trim() ?? '';
+      if (rawHref) {
+        event.preventDefault();
+        if (rawHref.startsWith('#')) {
+          const rawId = rawHref.slice(1);
+          const scroller =
+            scrollRef?.current ??
+            containerRef.current?.closest<HTMLElement>('.reader-scroll, .split-pane-preview');
+          if (!rawId) {
+            scroller?.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+          let decodedId = rawId;
+          try {
+            decodedId = decodeURIComponent(rawId);
+          } catch {
+            // Keep raw fragment if percent-encoding is malformed.
+          }
+          const container = containerRef.current;
+          const target =
+            container?.querySelector<HTMLElement>(`[id="${CSS.escape(decodedId)}"]`) ??
+            document.getElementById(decodedId);
+          if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+          return;
+        }
+        onOpenLink?.(rawHref);
+      }
+      return;
+    }
+
     if (!onSelectSourceLine) return;
     const selection = window.getSelection()?.toString();
     if (selection && selection.length > 0) return;
 
-    const clickedEl = event.target as HTMLElement | null;
-    if (!clickedEl) return;
-    if (clickedEl.closest('a') || clickedEl.closest('.code-copy-btn')) return;
+    if (clickedEl.closest('.code-copy-btn')) return;
 
     const block = clickedEl.closest<HTMLElement>('[data-source-line]');
     if (!block) return;

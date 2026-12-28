@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Translations } from '../i18n';
 import { getDemoMarkdown } from '../lib/demoContent';
-import { getBaseName, normalizePathKey } from '../lib/pathUtils';
+import { getBaseName, normalizePathKey, resolveLinkTarget } from '../lib/pathUtils';
 import {
   getInitialFile,
+  openExternalUrl,
+  openLocalFile,
   openMarkdownDialog,
   readMarkdownFile,
   saveMarkdownDialog,
@@ -438,6 +440,26 @@ export function useDocumentTabs({ locale, t }: UseDocumentTabsOptions) {
     );
   }, [activeTabId]);
 
+  const handleOpenLink = useCallback(
+    async (rawHref: string) => {
+      const target = resolveLinkTarget(activeTab?.filePath ?? null, rawHref);
+      try {
+        if (target.kind === 'markdown') {
+          await openFileInTab(target.path);
+        } else if (target.kind === 'file') {
+          await openLocalFile(target.path);
+        } else if (target.kind === 'external') {
+          await openExternalUrl(target.url);
+        } else if (target.kind === 'unresolved') {
+          window.alert(`${t.errorPrefix} ${t.linkResolveError}`);
+        }
+      } catch (err) {
+        window.alert(`${t.errorPrefix} ${String(err)}`);
+      }
+    },
+    [activeTab?.filePath, openFileInTab, t.errorPrefix, t.linkResolveError]
+  );
+
   return {
     tabs,
     activeTabId,
@@ -461,5 +483,6 @@ export function useDocumentTabs({ locale, t }: UseDocumentTabsOptions) {
     handleViewModeChange,
     handleReloadActiveTab,
     handleDismissExternalChange,
+    handleOpenLink,
   };
 }

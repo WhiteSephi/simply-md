@@ -375,6 +375,65 @@ fn open_external_url(url: String) -> Result<(), String> {
     Ok(())
 }
 
+fn normalize_local_open_path(path: &str) -> PathBuf {
+    let trimmed = path.trim();
+    #[cfg(target_os = "windows")]
+    {
+        let stripped = if let Some(rest) = trimmed
+            .strip_prefix(r"\\?\UNC\")
+            .or_else(|| trimmed.strip_prefix("//?/UNC/"))
+        {
+            format!(r"\\{}", rest)
+        } else if let Some(rest) = trimmed
+            .strip_prefix(r"\\?\")
+            .or_else(|| trimmed.strip_prefix("//?/"))
+        {
+            rest.to_string()
+        } else {
+            trimmed.to_string()
+        };
+        return PathBuf::from(stripped.replace('/', r"\"));
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        PathBuf::from(trimmed)
+    }
+}
+
+#[tauri::command]
+fn open_local_file(path: String) -> Result<(), String> {
+    let target = normalize_local_open_path(&path);
+    if !target.exists() {
+        return Err(format!("File not found: '{}'", path));
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        Command::new("explorer")
+            .arg(&target)
+            .spawn()
+            .map_err(|err| format!("Failed to open file '{}': {}", path, err))?;
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("open")
+            .arg(&target)
+            .spawn()
+            .map_err(|err| format!("Failed to open file '{}': {}", path, err))?;
+    }
+
+    #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
+    {
+        Command::new("xdg-open")
+            .arg(&target)
+            .spawn()
+            .map_err(|err| format!("Failed to open file '{}': {}", path, err))?;
+    }
+
+    Ok(())
+}
+
 #[tauri::command]
 fn open_install_dir() -> Result<(), String> {
     let exe = std::env::current_exe()
@@ -461,6 +520,7 @@ pub fn run() {
             get_app_info,
             run_self_update,
             open_external_url,
+            open_local_file,
             open_install_dir
         ])
         .run(tauri::generate_context!())
@@ -607,5 +667,39 @@ mod tests {
         assert!(resolved.is_some());
 
         let _ = fs::remove_file(&file_path);
+    }
+
+    #[test]
+    fn open_local_file_returns_error_for_missing_file() {
+        let missing = "definitely_missing_local_file_12345.png".to_string();
+        let result = open_local_file(missing);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("File not found"));
+    }
+
+    #[test]
+    fn normalize_local_open_path_handles_platform_prefixes() {
+        #[cfg(target_os = "windows")]
+        {
+            assert_eq!(
+                normalize_local_open_path(r"\\?\C:\Users\demo\docs\file.png"),
+                PathBuf::from(r"C:\Users\demo\docs\file.png")
+            );
+            assert_eq!(
+                normalize_local_open_path(r"\\?\UNC\server\share\file.pdf"),
+                PathBuf::from(r"\\server\share\file.pdf")
+            );
+            assert_eq!(
+                normalize_local_open_path("C:/Users/demo/docs/file.html"),
+                PathBuf::from(r"C:\Users\demo\docs\file.html")
+            );
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            assert_eq!(
+                normalize_local_open_path("/home/demo/docs/file.png"),
+                PathBuf::from("/home/demo/docs/file.png")
+            );
+        }
     }
 }

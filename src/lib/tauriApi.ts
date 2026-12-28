@@ -26,7 +26,7 @@ export interface AppInfo {
 export async function getAppInfo(): Promise<AppInfo> {
   if (!isTauriRuntime()) {
     return {
-      version: '0.11.1',
+      version: '0.12.0',
       os: 'web',
       arch: 'x86_64',
       install_dir: '',
@@ -70,6 +70,13 @@ export async function openExternalUrl(url: string): Promise<void> {
     return;
   }
   return invoke<void>('open_external_url', { url });
+}
+
+export async function openLocalFile(path: string): Promise<void> {
+  if (!isTauriRuntime()) {
+    throw new Error('Opening local files requires the desktop runtime.');
+  }
+  return invoke<void>('open_local_file', { path });
 }
 
 export async function openInstallDir(): Promise<void> {
